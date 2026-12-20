@@ -1,0 +1,6 @@
+{
+  "name": "Carte Lunghe",
+  "description": "Traditional 62-card Bolognese Tarocchino trick-taking game in an osteria setting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

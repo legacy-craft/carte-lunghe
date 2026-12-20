@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Back card tilted slightly left -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-14"
+        android:translateX="-6"
+        android:translateY="1">
+        <path
+            android:fillColor="#9B2D20"
+            android:pathData="M39,23 L69,23 Q72,23 72,26 L72,82 Q72,85 69,85 L39,85 Q36,85 36,82 L36,26 Q36,23 39,23 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#D4A24C"
+            android:strokeWidth="1.6"
+            android:pathData="M41,28 L67,28 L67,80 L41,80 Z" />
+    </group>
+    <!-- Tall front Carta Lunga in aged ivory -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="6"
+        android:translateX="3"
+        android:translateY="0">
+        <path
+            android:fillColor="#F4ECD8"
+            android:strokeColor="#2C1E14"
+            android:strokeWidth="2.0"
+            android:pathData="M39,21 L69,21 Q72,21 72,24 L72,84 Q72,87 69,87 L39,87 Q36,87 36,84 L36,24 Q36,21 39,21 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#7A5230"
+            android:strokeWidth="1.1"
+            android:pathData="M41.5,25.5 L66.5,25.5 L66.5,82.5 L41.5,82.5 Z" />
+        <!-- Central Denaro / Sunburst emblem -->
+        <path
+            android:fillColor="#C9963B"
+            android:strokeColor="#2C1E14"
+            android:strokeWidth="1.2"
+            android:pathData="M54,42 A12,12 0 1,0 54,66 A12,12 0 1,0 54,42 Z" />
+        <path
+            android:fillColor="#9B2D20"
+            android:pathData="M54,47 L56.2,51.6 L61,54 L56.2,56.4 L54,61 L51.8,56.4 L47,54 L51.8,51.6 Z" />
+        <path
+            android:fillColor="#F4ECD8"
+            android:pathData="M54,51 A3,3 0 1,0 54,57 A3,3 0 1,0 54,51 Z" />
+        <!-- Top and bottom corner pips -->
+        <path
+            android:fillColor="#9B2D20"
+            android:pathData="M46,30 A2.2,2.2 0 1,0 46,34.4 A2.2,2.2 0 1,0 46,30 Z" />
+        <path
+            android:fillColor="#9B2D20"
+            android:pathData="M62,73.6 A2.2,2.2 0 1,0 62,78 A2.2,2.2 0 1,0 62,73.6 Z" />
+    </group>
+</vector>
