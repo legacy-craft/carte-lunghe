@@ -267,14 +267,17 @@ object TarocchinoRules {
             bestWcUsed = wcUsed
         }
 
-        // Option B: full unnumbered top (Angelo + Mondo + Sole + Luna), continuing down 16..5.
+        // Option B: full unnumbered top (Angelo + Mondo + Sole + Luna), continuing down 16..5
+        // and, once Trump 5 is reached, extending into the four Mori ("fino ai calzettini").
         // Official Modiano rule: at most 1 wildcard may replace a missing unnumbered trump (Mondo/Sole/Luna)
         // when continuing into numbered trumps (a 2nd wildcard may only replace a numbered trump).
         val missingCore = 3 - coreReal
+        val moriReal = cards.count { it.isMoro }
         if (missingCore <= 1 && missingCore <= wcCount) {
             var len = 4
             var remWc = wcCount - missingCore
             var totalWc = missingCore
+            var reachedFive = true
             for (n in 16 downTo 5) {
                 if (n in numberedSet) {
                     len++
@@ -283,8 +286,15 @@ object TarocchinoRules {
                     totalWc++
                     len++
                 } else {
+                    reachedFive = false
                     break
                 }
+            }
+            if (reachedFive && moriReal >= 1) {
+                val moriCovered = (moriReal + remWc).coerceAtMost(4)
+                val moriWcUsed = (moriCovered - moriReal).coerceAtLeast(0)
+                len += moriCovered
+                totalWc += moriWcUsed
             }
             if (len > bestLen) {
                 bestLen = len
@@ -406,5 +416,88 @@ object TarocchinoRules {
             noiCardCount = noiPile.size,
             loroCardCount = loroPile.size
         )
+    }
+
+    data class EndOfDealTransferResult(
+        val noiPile: List<TarocchinoCard>,
+        val loroPile: List<TarocchinoCard>,
+        val dealerMadeTrick: Boolean,
+        val mattoDebtTeam: Team?
+    )
+
+    /**
+     * Applies official end-of-deal pile transfers at trick 15:
+     * - Cappotto (0 tricks won): the 0-trick team forfeits BOTH the dealer's 2-card monte
+     *   (if dealer) AND any isolated Matto kept in its pile, preserving even piles (0 vs 62)
+     *   and the exact 87 + 6 = 93 invariant.
+     * - Otherwise: the dealer's team takes the monte, and any pending Matto 1-cartaccia debt
+     *   is settled from the debtor's pile.
+     */
+    fun applyEndOfDealTransfers(
+        dealer: PlayerSeat,
+        dealerMonte: List<TarocchinoCard>,
+        noiTricksWon: Int,
+        loroTricksWon: Int,
+        noiPileIn: List<TarocchinoCard>,
+        loroPileIn: List<TarocchinoCard>,
+        pendingMattoDebtTeam: Team?
+    ): EndOfDealTransferResult {
+        val noiPile = noiPileIn.toMutableList()
+        val loroPile = loroPileIn.toMutableList()
+        val dealerTeam = dealer.team
+        val dealerMadeTrick = if (dealerTeam == Team.NOI) noiTricksWon > 0 else loroTricksWon > 0
+
+        if (noiTricksWon == 0) {
+            loroPile += noiPile
+            noiPile.clear()
+            loroPile += dealerMonte
+            return EndOfDealTransferResult(
+                noiPile = noiPile,
+                loroPile = loroPile,
+                dealerMadeTrick = dealerMadeTrick,
+                mattoDebtTeam = null
+            )
+        }
+        if (loroTricksWon == 0) {
+            noiPile += loroPile
+            loroPile.clear()
+            noiPile += dealerMonte
+            return EndOfDealTransferResult(
+                noiPile = noiPile,
+                loroPile = loroPile,
+                dealerMadeTrick = dealerMadeTrick,
+                mattoDebtTeam = null
+            )
+        }
+
+        if (dealerTeam == Team.NOI) noiPile += dealerMonte else loroPile += dealerMonte
+        val remainingDebt = settleMattoDebtInPlace(pendingMattoDebtTeam, noiPile, loroPile)
+        return EndOfDealTransferResult(
+            noiPile = noiPile,
+            loroPile = loroPile,
+            dealerMadeTrick = dealerMadeTrick,
+            mattoDebtTeam = remainingDebt
+        )
+    }
+
+    /**
+     * Settles a pending Scambio del Matto debt by moving 1 cartaccia from debtor to creditor.
+     * Returns null when settled, or the debtor team if no cartaccia is available yet.
+     */
+    fun settleMattoDebtInPlace(
+        debtTeam: Team?,
+        noiPile: MutableList<TarocchinoCard>,
+        loroPile: MutableList<TarocchinoCard>
+    ): Team? {
+        if (debtTeam == null) return null
+        val debtor = if (debtTeam == Team.NOI) noiPile else loroPile
+        val creditor = if (debtTeam == Team.NOI) loroPile else noiPile
+        val idx = debtor.indexOfFirst { !it.isSpecialHonor }
+        return if (idx >= 0) {
+            creditor += debtor.removeAt(idx)
+            null
+        } else {
+            debtTeam
+        }
     }
 }

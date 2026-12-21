@@ -469,11 +469,15 @@ class CarteLungheViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Traditional Bolognese deal order: 3 counter-clockwise rounds of 5-card packets
+     * starting to the dealer's right, plus the final 2 cards to the dealer (total 62).
+     */
     private fun buildDealOrder(dealer: PlayerSeat): List<PlayerSeat> = buildList {
-        repeat(15) {
+        repeat(3) {
             var s = dealer.nextCounterClockwise()
             repeat(4) {
-                add(s)
+                repeat(5) { add(s) }
                 s = s.nextCounterClockwise()
             }
         }
@@ -484,7 +488,7 @@ class CarteLungheViewModel : ViewModel() {
     private suspend fun runDealingAnimation(deck: List<TarocchinoCard>, dealer: PlayerSeat) {
         val targetHands = PlayerSeat.entries.associateWith { mutableListOf<TarocchinoCard>() }.toMutableMap()
         val dealOrder = buildDealOrder(dealer)
-        val dealStepDelay = _uiState.value.gameSpeed.dealStepMs
+        val packetDelayMs = (_uiState.value.gameSpeed.dealStepMs * 3.8f).toLong().coerceAtLeast(85L)
 
         _uiState.update {
             it.copy(
@@ -494,22 +498,26 @@ class CarteLungheViewModel : ViewModel() {
             )
         }
 
-        dealOrder.forEachIndexed { idx, seat ->
-            targetHands[seat]!!.add(deck[idx])
-            if (idx % 2 == 1 || idx == dealOrder.lastIndex) {
-                val snapshot = targetHands.mapValues { (p, list) ->
-                    if (p == PlayerSeat.SOUTH) list.sortedBy { it.sortOrder } else list.toList()
-                }
-                _uiState.update {
-                    it.copy(
-                        hands = snapshot,
-                        dealingCount = idx + 1,
-                        dealingTargetSeat = seat
-                    )
-                }
-                if (idx % 6 == 1) audio.playDealTick()
-                delay(dealStepDelay)
+        var idx = 0
+        while (idx < dealOrder.size) {
+            val seat = dealOrder[idx]
+            val packetEnd = (idx + if (idx < 60) 5 else 2).coerceAtMost(dealOrder.size)
+            while (idx < packetEnd) {
+                targetHands[dealOrder[idx]]!!.add(deck[idx])
+                idx++
             }
+            val snapshot = targetHands.mapValues { (p, list) ->
+                if (p == PlayerSeat.SOUTH) list.sortedBy { it.sortOrder } else list.toList()
+            }
+            _uiState.update {
+                it.copy(
+                    hands = snapshot,
+                    dealingCount = idx,
+                    dealingTargetSeat = seat
+                )
+            }
+            audio.playDealTick()
+            delay(packetDelayMs)
         }
 
         finishDealingFromDeck(deck, dealer)
@@ -730,21 +738,25 @@ class CarteLungheViewModel : ViewModel() {
         }
 
         // Try settling any pending Matto 1-cartaccia debt immediately
-        mattoDebtTeam = settleMattoDebt(mattoDebtTeam, noiPile, loroPile)
+        mattoDebtTeam = TarocchinoRules.settleMattoDebtInPlace(mattoDebtTeam, noiPile, loroPile)
 
         val noiWins = s.noiTricksWon + if (outcome.winner.team == Team.NOI) 1 else 0
         val loroWins = s.loroTricksWon + if (outcome.winner.team == Team.LORO) 1 else 0
 
         if (s.trickNumber >= 15) {
-            val dealerTeam = s.dealer.team
-            val dealerMadeTrick = if (dealerTeam == Team.NOI) noiWins > 0 else loroWins > 0
-            val monteRecipient = if (dealerMadeTrick) dealerTeam else {
-                if (dealerTeam == Team.NOI) Team.LORO else Team.NOI
-            }
-            if (monteRecipient == Team.NOI) noiPile += s.dealerMonte else loroPile += s.dealerMonte
-
-            // Final settlement of Matto debt after monte is placed
-            mattoDebtTeam = settleMattoDebt(mattoDebtTeam, noiPile, loroPile)
+            val transfer = TarocchinoRules.applyEndOfDealTransfers(
+                dealer = s.dealer,
+                dealerMonte = s.dealerMonte,
+                noiTricksWon = noiWins,
+                loroTricksWon = loroWins,
+                noiPileIn = noiPile,
+                loroPileIn = loroPile,
+                pendingMattoDebtTeam = mattoDebtTeam
+            )
+            val finalNoiPile = transfer.noiPile
+            val finalLoroPile = transfer.loroPile
+            val dealerMadeTrick = transfer.dealerMadeTrick
+            mattoDebtTeam = transfer.mattoDebtTeam
 
             val noiDeclSummary = mergeDeclaredSummaries(s.handDeclarations.values.filter { it.team == Team.NOI })
             val loroDeclSummary = mergeDeclaredSummaries(s.handDeclarations.values.filter { it.team == Team.LORO })
@@ -753,8 +765,8 @@ class CarteLungheViewModel : ViewModel() {
                 dealNumber = s.dealNumber,
                 dealer = s.dealer,
                 dealerMadeTrick = dealerMadeTrick,
-                noiPile = noiPile,
-                loroPile = loroPile,
+                noiPile = finalNoiPile,
+                loroPile = finalLoroPile,
                 lastTrickWinner = outcome.winner.team,
                 noiDeclaredSummary = noiDeclSummary,
                 loroDeclaredSummary = loroDeclSummary,
@@ -776,8 +788,8 @@ class CarteLungheViewModel : ViewModel() {
 
             _uiState.update {
                 it.copy(
-                    noiPile = noiPile,
-                    loroPile = loroPile,
+                    noiPile = finalNoiPile,
+                    loroPile = finalLoroPile,
                     dealerMonte = emptyList(),
                     mattoDebtTeam = mattoDebtTeam,
                     noiTricksWon = noiWins,
@@ -808,24 +820,6 @@ class CarteLungheViewModel : ViewModel() {
                 )
             }
             scheduleTurnPump()
-        }
-    }
-
-    private fun settleMattoDebt(
-        debtTeam: Team?,
-        noiPile: MutableList<TarocchinoCard>,
-        loroPile: MutableList<TarocchinoCard>
-    ): Team? {
-        if (debtTeam == null) return null
-        val debtor = if (debtTeam == Team.NOI) noiPile else loroPile
-        val creditor = if (debtTeam == Team.NOI) loroPile else noiPile
-        val idx = debtor.indexOfFirst { !it.isSpecialHonor }
-        return if (idx >= 0) {
-            val paid = debtor.removeAt(idx)
-            creditor += paid
-            null
-        } else {
-            debtTeam
         }
     }
 

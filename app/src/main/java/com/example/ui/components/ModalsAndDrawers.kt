@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -606,6 +607,7 @@ fun InfoHistoryModal(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var inspectedAtlasCard by remember { mutableStateOf<TarocchinoCard?>(null) }
+    val uriHandler = LocalUriHandler.current
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -747,6 +749,60 @@ fun InfoHistoryModal(
                                     fontFamily = LogMono,
                                     fontSize = 9.sp
                                 )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, BrassGold.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                                .clickable {
+                                    runCatching { uriHandler.openUri(Localization.ACADEMY_URL) }
+                                }
+                                .testTag("academy_link_card"),
+                            shape = RoundedCornerShape(8.dp),
+                            color = BrassGold.copy(alpha = 0.14f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = Localization.academyLinkTitle(lang),
+                                        color = BolognaCrimson,
+                                        fontFamily = DisplaySerif,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp
+                                    )
+                                    Text(
+                                        text = Localization.academyLinkBody(lang),
+                                        color = SepiaInk,
+                                        fontSize = 11.sp,
+                                        lineHeight = 14.5.sp
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = WalnutMid
+                                ) {
+                                    Text(
+                                        text = Localization.academyLinkBtn(lang),
+                                        color = BrassGold,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }

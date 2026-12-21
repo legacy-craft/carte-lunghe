@@ -157,9 +157,9 @@ object Localization {
 
     fun cardStyleLabel(style: CardStyle, lang: GameLanguage): String = when (style) {
         CardStyle.BOLOGNESE_MAMLUK -> when (lang) {
-            GameLanguage.EN -> "Mamluk"
-            GameLanguage.FR -> "Mamelouk"
-            GameLanguage.IT -> "Mammelucchi"
+            GameLanguage.EN -> "Bolognese"
+            GameLanguage.FR -> "Bolognais"
+            GameLanguage.IT -> "Bolognesi"
         }
         CardStyle.FRENCH_PLUS -> when (lang) {
             GameLanguage.EN -> "French+"
@@ -238,11 +238,11 @@ object Localization {
             }
         )
         OsteriaPhraseKey.STRISCIAR_TRIONFI -> LocalizedPhrase(
-            "Strisciar trionfi!",
+            "Striscio!",
             when (lang) {
-                GameLanguage.EN -> "Leading a low trump!"
-                GameLanguage.FR -> "Petit atout pour sonder !"
-                GameLanguage.IT -> "Trionfo basso d'assaggio!"
+                GameLanguage.EN -> "I still hold more trumps!"
+                GameLanguage.FR -> "J'ai encore des atouts !"
+                GameLanguage.IT -> "Ho ancora trionfi in mano!"
             }
         )
         OsteriaPhraseKey.ROMPERE_CRICCONE -> LocalizedPhrase(
@@ -565,9 +565,9 @@ object Localization {
     }
 
     fun dealerMonteCappottoNote(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Cappotto: dealer's 2-card monte went to opponents"
-        GameLanguage.FR -> "Cappotto : le monte va aux adversaires"
-        GameLanguage.IT -> "Cappotto: il monte del mazziere va agli avversari"
+        GameLanguage.EN -> "Cappotto: monte (and Matto) went to opponents"
+        GameLanguage.FR -> "Cappotto : le monte (et le Mat) vont aux adversaires"
+        GameLanguage.IT -> "Cappotto: monte (e Matto) vanno agli avversari"
     }
 
     fun yourTurnPrompt(ledSuit: Suit?, lang: GameLanguage): String {
@@ -766,5 +766,25 @@ object Localization {
         GameLanguage.EN -> "Special"
         GameLanguage.FR -> "Spécial"
         GameLanguage.IT -> "Speciale"
+    }
+
+    const val ACADEMY_URL = "https://www.tarocchinobolognese.it"
+
+    fun academyLinkTitle(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Want to play with humans? :)"
+        GameLanguage.FR -> "Envie de jouer avec des humains ? :)"
+        GameLanguage.IT -> "Vuoi giocare con umani? :)"
+    }
+
+    fun academyLinkBody(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Visit the Accademia del Tarocchino Bolognese for official rules, clubs, and live play."
+        GameLanguage.FR -> "Découvrez l'Accademia del Tarocchino Bolognese : règles officielles, clubs et parties en ligne."
+        GameLanguage.IT -> "Scopri l'Accademia del Tarocchino Bolognese: regolamento ufficiale, circoli e partite dal vivo."
+    }
+
+    fun academyLinkBtn(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "tarocchinobolognese.it ↗"
+        GameLanguage.FR -> "tarocchinobolognese.it ↗"
+        GameLanguage.IT -> "tarocchinobolognese.it ↗"
     }
 }

@@ -238,6 +238,7 @@ object TarocchinoAi {
         val bestCard = candidates[bestIdx]
         val avgDeltaPts = (scores[bestIdx] / effectiveSamples.toDouble()) / 2.0
         val voidCount = otherSeats.sumOf { voidSuits[it]?.size ?: 0 }
+        val myOtherTrumps = hand.count { it.suit == Suit.TRIONFI && !it.isMatto && it.id != bestCard.id }
         val phrase = when {
             bestCard.isMatto -> OsteriaPhraseKey.COPRIRSI_MATTO
             bestCard.trionfoKind == TrionfoKind.BEGATO -> OsteriaPhraseKey.SALVARE_BEGATO
@@ -245,7 +246,8 @@ object TarocchinoAi {
                 TarocchinoRules.getLedSuit(currentTrick) != Suit.TRIONFI &&
                 bestCard.suit == Suit.TRIONFI && avgDeltaPts >= 3.0 -> OsteriaPhraseKey.SOCCIA
             avgDeltaPts >= 5.0 && random.nextFloat() < 0.45f -> OsteriaPhraseKey.POLLEG
-            currentTrick.isEmpty() && bestCard.suit == Suit.TRIONFI && bestCard.trickRank <= 6 && random.nextFloat() < 0.45f ->
+            currentTrick.isEmpty() && bestCard.suit == Suit.TRIONFI && bestCard.trickRank in 3..6 &&
+                myOtherTrumps >= 2 && random.nextFloat() < 0.50f ->
                 OsteriaPhraseKey.STRISCIAR_TRIONFI
             else -> null
         }
@@ -422,20 +424,16 @@ object TarocchinoAi {
             val kings = candidates.filter { it.courtRank == CourtRank.RE }
             if (kings.isNotEmpty() && trickNumber <= 6) {
                 val k = kings.first()
-                return AiDecision(
-                    k,
-                    "leading King to command suit",
-                    if (random.nextFloat() < 0.25f) OsteriaPhraseKey.ROMPERE_CRICCONE else null
-                )
+                return AiDecision(k, "leading King to command suit")
             }
 
             val lowTrumps = candidates.filter {
                 it.suit == Suit.TRIONFI && it.trickRank in 3..7 && !it.isSpecialHonor
             }
-            if (lowTrumps.isNotEmpty() && trickNumber in 3..10 && random.nextFloat() < 0.35f) {
+            if (lowTrumps.isNotEmpty() && myTrumps >= 3 && trickNumber in 2..9 && random.nextFloat() < 0.35f) {
                 return AiDecision(
                     lowTrumps.minBy { it.trickRank },
-                    "probing with low trump",
+                    "probing with low trump while holding trump length",
                     OsteriaPhraseKey.STRISCIAR_TRIONFI
                 )
             }
@@ -448,10 +446,13 @@ object TarocchinoAi {
                     .thenBy { it.trickRank }
             ) ?: pool.first()
 
+            val remainingTrumpsAfterPlay = myTrumps - if (pick.suit == Suit.TRIONFI && !pick.isMatto) 1 else 0
             return AiDecision(
                 pick,
                 "safe lead",
-                if (pick.suit == Suit.TRIONFI && pick.trickRank <= 6 && random.nextFloat() < 0.45f) {
+                if (pick.suit == Suit.TRIONFI && pick.trickRank in 3..6 &&
+                    remainingTrumpsAfterPlay >= 2 && random.nextFloat() < 0.45f
+                ) {
                     OsteriaPhraseKey.STRISCIAR_TRIONFI
                 } else null
             )

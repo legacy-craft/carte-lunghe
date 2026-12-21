@@ -221,14 +221,7 @@ class CarteLungheRulesTest {
         var lastWinner = Team.NOI
 
         fun settle() {
-            val d = mattoDebt ?: return
-            val debtor = if (d == Team.NOI) noiPile else loroPile
-            val creditor = if (d == Team.NOI) loroPile else noiPile
-            val i = debtor.indexOfFirst { !it.isSpecialHonor }
-            if (i >= 0) {
-                creditor += debtor.removeAt(i)
-                mattoDebt = null
-            }
+            mattoDebt = TarocchinoRules.settleMattoDebtInPlace(mattoDebt, noiPile, loroPile)
         }
 
         for (trickNum in 1..15) {
@@ -268,18 +261,22 @@ class CarteLungheRulesTest {
             lastWinner = outcome.winner.team
         }
 
-        val dealerTeam = dealer.team
-        val dealerMadeTrick = if (dealerTeam == Team.NOI) noiWins > 0 else loroWins > 0
-        val monteTeam = if (dealerMadeTrick) dealerTeam else if (dealerTeam == Team.NOI) Team.LORO else Team.NOI
-        if (monteTeam == Team.NOI) noiPile += discards else loroPile += discards
-        settle()
+        val transfer = TarocchinoRules.applyEndOfDealTransfers(
+            dealer = dealer,
+            dealerMonte = discards,
+            noiTricksWon = noiWins,
+            loroTricksWon = loroWins,
+            noiPileIn = noiPile,
+            loroPileIn = loroPile,
+            pendingMattoDebtTeam = mattoDebt
+        )
 
         TarocchinoRules.computeDealScore(
             dealNumber = dealNumber,
             dealer = dealer,
-            dealerMadeTrick = dealerMadeTrick,
-            noiPile = noiPile,
-            loroPile = loroPile,
+            dealerMadeTrick = transfer.dealerMadeTrick,
+            noiPile = transfer.noiPile,
+            loroPile = transfer.loroPile,
             lastTrickWinner = lastWinner,
             noiDeclaredSummary = CombinationSummary.EMPTY,
             loroDeclaredSummary = CombinationSummary.EMPTY,
@@ -419,5 +416,64 @@ class CarteLungheRulesTest {
         val state = GameUiState(gameMode = GameMode.QUATTRO_SCARTATE)
         assertTrue(state.accusiEnabled)
         assertEquals(CardStyle.BOLOGNESE_MAMLUK, state.cardStyle)
+    }
+
+    @Test
+    fun cappottoTransfersMattoAndMonteAndKeeps93Invariant() {
+        val deck = TarocchinoDeck.createDeck()
+        val matto = deck.first { it.isMatto }
+        val monte = deck.filter { !it.isProtectedFromDiscard }.take(2)
+        val monteIds = monte.map { it.id }.toSet()
+        val remaining = deck.filter { it.id != matto.id && it.id !in monteIds }
+
+        val transfer = TarocchinoRules.applyEndOfDealTransfers(
+            dealer = PlayerSeat.SOUTH, // NOI team dealer suffered cappotto
+            dealerMonte = monte,
+            noiTricksWon = 0,
+            loroTricksWon = 15,
+            noiPileIn = listOf(matto),
+            loroPileIn = remaining,
+            pendingMattoDebtTeam = Team.NOI
+        )
+
+        assertEquals(0, transfer.noiPile.size)
+        assertEquals(62, transfer.loroPile.size)
+        assertFalse(transfer.dealerMadeTrick)
+        assertNull(transfer.mattoDebtTeam)
+        assertTrue(transfer.loroPile.any { it.isMatto })
+
+        val score = TarocchinoRules.computeDealScore(
+            dealNumber = 1,
+            dealer = PlayerSeat.SOUTH,
+            dealerMadeTrick = transfer.dealerMadeTrick,
+            noiPile = transfer.noiPile,
+            loroPile = transfer.loroPile,
+            lastTrickWinner = Team.LORO,
+            noiDeclaredSummary = CombinationSummary.EMPTY,
+            loroDeclaredSummary = CombinationSummary.EMPTY,
+            combinationsEnabled = true
+        )
+        assertEquals(0, score.noiCardPoints)
+        assertEquals(87, score.loroCardPoints)
+        assertEquals(93, score.invariantSum)
+        assertTrue(score.invariantValid)
+    }
+
+    @Test
+    fun grandeExtendsThroughMoriCalzettiniOnlyAfterReachingFive() {
+        val deck = TarocchinoDeck.createDeck().associateBy { it.id }
+        val fullToMori = listOf(
+            deck["TR_ANGELO"]!!, deck["TR_MONDO"]!!, deck["TR_SOLE"]!!, deck["TR_LUNA"]!!,
+            deck["TR_16"]!!, deck["TR_15"]!!, deck["TR_14"]!!, deck["TR_13"]!!,
+            deck["TR_12"]!!, deck["TR_11"]!!, deck["TR_10"]!!, deck["TR_9"]!!,
+            deck["TR_8"]!!, deck["TR_7"]!!, deck["TR_6"]!!, deck["TR_5"]!!,
+            deck["TR_MORO_1"]!!, deck["TR_MORO_2"]!!, deck["TR_MORO_3"]!!
+        )
+        val grandeFull = TarocchinoRules.computeCombinations(fullToMori).entries.first { it.kind == "GRANDE" }
+        assertEquals(19, grandeFull.count)
+
+        val brokenBeforeFive = fullToMori.filterNot { it.id == "TR_5" }
+        val grandeBroken = TarocchinoRules.computeCombinations(brokenBeforeFive).entries.first { it.kind == "GRANDE" }
+        assertEquals(15, grandeBroken.count)
     }
 }
