@@ -96,14 +96,14 @@ object Localization {
                     GameLanguage.IT -> "Moro (pari grado; vince il 1°)"
                 }
                 TrionfoKind.BEGATO -> when (lang) {
-                    GameLanguage.EN -> "Bagatto / Magician (lowest)"
-                    GameLanguage.FR -> "le Bateleur (le plus bas)"
-                    GameLanguage.IT -> "Bagatto (il più basso)"
+                    GameLanguage.EN -> "Bagatto / Magician (lowest; wildcard)"
+                    GameLanguage.FR -> "le Bateleur (le plus bas ; joker)"
+                    GameLanguage.IT -> "Bagatto (il più basso; contatore)"
                 }
                 TrionfoKind.MATTO -> when (lang) {
-                    GameLanguage.EN -> "Fool (never wins or captured)"
-                    GameLanguage.FR -> "le Mat (jamais pris)"
-                    GameLanguage.IT -> "Matto (non prende né è preso)"
+                    GameLanguage.EN -> "Fool (owner keeps it, owes 1 card)"
+                    GameLanguage.FR -> "le Mat (gardé, doit 1 carte)"
+                    GameLanguage.IT -> "Matto (resta tuo, devi 1 cartaccia)"
                 }
                 null -> card.traditionalName
             }
@@ -139,6 +139,33 @@ object Localization {
             null -> ""
         }
         return "$rankLabel — $suitLabel"
+    }
+
+    fun cardPairValueLabel(card: TarocchinoCard, lang: GameLanguage): String = if (card.isSpecialHonor) {
+        when (lang) {
+            GameLanguage.EN -> "${card.honorValue} pts (paired)"
+            GameLanguage.FR -> "${card.honorValue} pts (en paire)"
+            GameLanguage.IT -> "${card.honorValue} pt (con cartaccia)"
+        }
+    } else {
+        when (lang) {
+            GameLanguage.EN -> "Cartaccia (2 = 1 pt)"
+            GameLanguage.FR -> "Cartaccia (2 = 1 pt)"
+            GameLanguage.IT -> "Cartaccia (2 = 1 pt)"
+        }
+    }
+
+    fun cardStyleLabel(style: CardStyle, lang: GameLanguage): String = when (style) {
+        CardStyle.BOLOGNESE_MAMLUK -> when (lang) {
+            GameLanguage.EN -> "Mamluk"
+            GameLanguage.FR -> "Mamelouk"
+            GameLanguage.IT -> "Mammelucchi"
+        }
+        CardStyle.FRENCH_PLUS -> when (lang) {
+            GameLanguage.EN -> "French+"
+            GameLanguage.FR -> "Français+"
+            GameLanguage.IT -> "Francesi+"
+        }
     }
 
     fun suitName(suit: Suit, lang: GameLanguage): String = when (suit) {
@@ -290,14 +317,14 @@ object Localization {
 
     fun modeSubtitle(mode: GameMode, lang: GameLanguage): String = when (mode) {
         GameMode.QUATTRO_SCARTATE -> when (lang) {
-            GameLanguage.EN -> "Classic 4 deals • one per dealer • highest score wins"
-            GameLanguage.FR -> "4 donnes classiques • une par donneur • meilleur score"
-            GameLanguage.IT -> "4 smazzate classiche • una per mazziere • chi ha più punti vince"
+            GameLanguage.EN -> "Official rules • 4 deals (one per dealer) • highest total wins"
+            GameLanguage.FR -> "Règles officielles • 4 donnes • meilleur total"
+            GameLanguage.IT -> "Regolamento ufficiale • 4 smazzate • vince chi fa più punti"
         }
         GameMode.OTTOCENTO -> when (lang) {
-            GameLanguage.EN -> "Traditional Bolognese race • first team to 800 points"
-            GameLanguage.FR -> "Course bolognaise traditionnelle • première équipe à 800 pts"
-            GameLanguage.IT -> "Sfida tradizionale bolognese • vince chi arriva per primo a 800"
+            GameLanguage.EN -> "Official rules • first team to 800 points"
+            GameLanguage.FR -> "Règles officielles • première équipe à 800 pts"
+            GameLanguage.IT -> "Regolamento ufficiale • vince chi arriva per primo a 800"
         }
     }
 
@@ -346,9 +373,9 @@ object Localization {
             GameLanguage.IT -> "Medio"
         }
         BotDifficulty.HARD -> when (lang) {
-            GameLanguage.EN -> "Hard (MC)"
-            GameLanguage.FR -> "Difficile (MC)"
-            GameLanguage.IT -> "Difficile (MC)"
+            GameLanguage.EN -> "Hard"
+            GameLanguage.FR -> "Difficile"
+            GameLanguage.IT -> "Difficile"
         }
         BotDifficulty.MIXED -> when (lang) {
             GameLanguage.EN -> "Mixed"
@@ -361,18 +388,6 @@ object Localization {
         GameLanguage.EN -> "Bot level"
         GameLanguage.FR -> "Niveau des bots"
         GameLanguage.IT -> "Livello bot"
-    }
-
-    fun demoMatchBtn(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Demo match"
-        GameLanguage.FR -> "Partie simulée"
-        GameLanguage.IT -> "Partita simulata"
-    }
-
-    fun demoBadge(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "DEMO • 4 BOTS"
-        GameLanguage.FR -> "DÉMO • 4 BOTS"
-        GameLanguage.IT -> "SIMULAZIONE • 4 BOT"
     }
 
     fun autoMoveBtn(lang: GameLanguage): String = when (lang) {
@@ -388,9 +403,9 @@ object Localization {
     }
 
     fun easterEggHintNote(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Auto-move uses Hard (MC) suggestions when you're unsure"
-        GameLanguage.FR -> "Coup auto utilise l'IA Difficile (MC) pour vous aider"
-        GameLanguage.IT -> "Mossa auto usa i suggerimenti Difficile (MC) se sei indeciso"
+        GameLanguage.EN -> "Easy selects French+ cards automatically; switch style anytime in-game."
+        GameLanguage.FR -> "Facile active Français+ automatiquement ; changez le style en partie."
+        GameLanguage.IT -> "Facile attiva Francesi+ in automatico; cambia stile quando vuoi in partita."
     }
 
     fun humanLabel(lang: GameLanguage): String = when (lang) {
@@ -401,16 +416,20 @@ object Localization {
 
     fun difficultyShortHint(diff: BotDifficulty, lang: GameLanguage): String = when (diff) {
         BotDifficulty.EASY -> when (lang) {
-            GameLanguage.EN -> "Heuristic"
-            GameLanguage.FR -> "Heuristique"
-            GameLanguage.IT -> "Casuale"
+            GameLanguage.EN -> "French+ auto"
+            GameLanguage.FR -> "Français+ auto"
+            GameLanguage.IT -> "Francesi+ auto"
         }
         BotDifficulty.MEDIUM -> when (lang) {
             GameLanguage.EN -> "Counting"
             GameLanguage.FR -> "Comptage"
             GameLanguage.IT -> "Tattico"
         }
-        BotDifficulty.HARD -> "Monte Carlo"
+        BotDifficulty.HARD -> when (lang) {
+            GameLanguage.EN -> "Expert"
+            GameLanguage.FR -> "Stratège"
+            GameLanguage.IT -> "Esperto"
+        }
         BotDifficulty.MIXED -> when (lang) {
             GameLanguage.EN -> "Table mix"
             GameLanguage.FR -> "Mélange"
@@ -444,12 +463,6 @@ object Localization {
         GameLanguage.IT -> "Salta"
     }
 
-    fun dealSelectedLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Deal & Play"
-        GameLanguage.FR -> "Distribuer"
-        GameLanguage.IT -> "Dai le carte"
-    }
-
     fun exitAppLabel(lang: GameLanguage): String = when (lang) {
         GameLanguage.EN -> "Exit app"
         GameLanguage.FR -> "Quitter"
@@ -463,9 +476,9 @@ object Localization {
     }
 
     fun exitConfirmBody(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Return to the device or TV home screen."
+        GameLanguage.EN -> "Return to the device home screen."
         GameLanguage.FR -> "Revenir à l'écran d'accueil."
-        GameLanguage.IT -> "Tornare alla schermata home della TV o del dispositivo."
+        GameLanguage.IT -> "Tornare alla schermata home del dispositivo."
     }
 
     fun cancelLabel(lang: GameLanguage): String = when (lang) {
@@ -497,12 +510,6 @@ object Localization {
         GameLanguage.IT -> "Distribuzione carte... ($count/62)"
     }
 
-    fun dealerTag(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Dealer"
-        GameLanguage.FR -> "Donneur"
-        GameLanguage.IT -> "Mazziere"
-    }
-
     fun tavernFlavorLabel(lang: GameLanguage): String = when (lang) {
         GameLanguage.EN -> "Tavern flavor"
         GameLanguage.FR -> "Saveur d'osteria"
@@ -510,9 +517,9 @@ object Localization {
     }
 
     fun accusiToggleLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Accusi bonus"
-        GameLanguage.FR -> "Annonces (Accusi)"
-        GameLanguage.IT -> "Accusi"
+        GameLanguage.EN -> "Accusi & combos"
+        GameLanguage.FR -> "Annonces"
+        GameLanguage.IT -> "Accusi e combinazioni"
     }
 
     fun lastTrickLabel(lang: GameLanguage): String = when (lang) {
@@ -522,21 +529,45 @@ object Localization {
     }
 
     fun discardPrompt(remaining: Int, lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Scartata: choose $remaining card(s) to put in your pile (no Kings or Trumps)"
-        GameLanguage.FR -> "Scartata : écartez $remaining carte(s) (hors Rois et Atouts)"
-        GameLanguage.IT -> "Scartata: scegli $remaining cart${if (remaining == 1) "a" else "e"} (niente Re o Trionfi)"
-    }
-
-    fun autoDiscardBtn(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Auto"
-        GameLanguage.FR -> "Auto"
-        GameLanguage.IT -> "Auto"
+        GameLanguage.EN -> "Scartata: choose $remaining card(s) for the monte (no Kings or 4 Tarocchi)"
+        GameLanguage.FR -> "Scartata : écartez $remaining carte(s) (hors Rois et 4 Tarocchi)"
+        GameLanguage.IT -> "Scartata: scegli $remaining cart${if (remaining == 1) "a" else "e"} per il monte (niente Re o 4 Tarocchi)"
     }
 
     fun confirmDiscardBtn(lang: GameLanguage): String = when (lang) {
         GameLanguage.EN -> "Discard 2"
         GameLanguage.FR -> "Écarter 2"
         GameLanguage.IT -> "Scarta 2"
+    }
+
+    fun declarePrompt(pts: Int, lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Hand combos: +$pts pts"
+        GameLanguage.FR -> "Annonces en main : +$pts pts"
+        GameLanguage.IT -> "Combinazioni in mano: +$pts pt"
+    }
+
+    fun declareCombosBtn(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Declare"
+        GameLanguage.FR -> "Annoncer"
+        GameLanguage.IT -> "Dichiara"
+    }
+
+    fun keepSecretBtn(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Keep secret"
+        GameLanguage.FR -> "Garder secret"
+        GameLanguage.IT -> "Tieni segreto"
+    }
+
+    fun mattoExchangeNote(team: Team, lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Matto debt (${teamLabel(team, lang)}): owes 1 cartaccia"
+        GameLanguage.FR -> "Dette du Mat (${teamLabel(team, lang)}) : doit 1 carte"
+        GameLanguage.IT -> "Scambio Matto (${teamLabel(team, lang)}): 1 cartaccia dovuta"
+    }
+
+    fun dealerMonteCappottoNote(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Cappotto: dealer's 2-card monte went to opponents"
+        GameLanguage.FR -> "Cappotto : le monte va aux adversaires"
+        GameLanguage.IT -> "Cappotto: il monte del mazziere va agli avversari"
     }
 
     fun yourTurnPrompt(ledSuit: Suit?, lang: GameLanguage): String {
@@ -557,24 +588,27 @@ object Localization {
     fun infoBody(lang: GameLanguage): List<Pair<String, String>> = when (lang) {
         GameLanguage.EN -> listOf(
             "Guccini & Bologna" to "Inspired by the Bolognese 62-card trick-taking game beloved by Francesco Guccini, who taught American students in Bologna and dreamed of seeing Tarocchino played in New York, London, and Paris.",
-            "The 62-Card Deck" to "Shortened from the 78-card Italian tarot pack by removing numerals 2, 3, 4, and 5 from each suit. Four suits of 10 cards (40) plus 22 Trionfi (21 trumps + Matto).",
-            "1725 & Late 18th c." to "The four Moors (Mori) replaced the four Popes (Papi) in 1725 under Cardinal Legate Tommaso Ruffo. Printed numerals 5–16 and double-ended figures arrived in the late 18th century; Bégato, Mori, Luna, Sole, Mondo, Angelo, and Matto remain unnumbered.",
-            "Five Traditional Games" to "The same deck is used for Ottocento, Mattazza, Millone, Terziglio, and Centocinquanta. This app plays the classic 4-player partnership format across 4 deals (\"4 scartate\", one deal per dealer).",
-            "Scoring Invariant (99)" to "Cards sum strictly to 93 (Angelo/Mondo/Bégato/Matto/Kings = 5, Queens = 4, Cavaliers = 3, Jacks = 2, plus 17 designated 1-pt cards: 4 Mori, Sole, Luna, Trionfi 10–16, and 4 Aces) + 6 pts for trick 15 = 99 every deal. Optional Accusi bonuses are tracked separately."
+            "The 62-Card Deck" to "Shortened from the 78-card Italian tarot pack by removing numerals 2–5 from each suit: four suits of 10 cards (40) plus 22 Trionfi (21 trumps + Matto). Printed numerals appear only on Trionfi 5–16.",
+            "Official Modes" to "Both Quattro Scartate (exactly 4 deals, one per dealer) and Ottocento (race to 800 points) follow the exact same official Bolognese rules and scoring.",
+            "Pair Counting (87 + 6 = 93)" to "The 20 honors (Angelo, Mondo, Bégato, Matto, 4 Kings = 5; Queens = 4; Cavaliers = 3; Jacks = 2) score their value when paired with 1 cartaccia; the remaining 22 cartacce pair for 11 pts = 87 card pts + 6 for trick 15 = 93. Deal totals round to the nearest 5.",
+            "Matto & Scartata" to "Matto never wins a trick and stays with its owner, who must give 1 cartaccia in return if opponents won the trick. The dealer's 2-card monte (no Kings or 4 Tarocchi) goes to the dealer's team only if they win at least 1 trick.",
+            "Cricche & Sequenze" to "Declared in hand before trick 1 or scored in captured tricks: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 with 3+ = Criccone) and Sequenze (Assi, Mori, Grande, Suits: 10 pts for 3, +5 each extra; ×2 with 3+). Bégato & Matto act as wildcards."
         )
         GameLanguage.FR -> listOf(
-            "Guccini & Bologne" to "Inspiré du jeu bolonais à 62 cartes cher au chanteur Francesco Guccini, qui enseignait à des étudiants américains à Bologne et rêvait de voir le Tarocchino joué à New York, Londres et Paris.",
-            "Le jeu de 62 cartes" to "Raccourci depuis le tarot de 78 cartes en retirant les 2, 3, 4 et 5 de chaque couleur. Quatre couleurs de 10 cartes (40) plus 22 Trionfi (21 atouts + le Mat).",
-            "1725 & fin XVIIIe" to "Les quatre Maures (Mori) ont remplacé les quatre Papes en 1725 sous le légat Tommaso Ruffo. Les chiffres 5–16 et les figures à double tête datent de la fin du XVIIIe siècle ; Bégato, Mori, Luna, Sole, Mondo, Angelo et Matto restent non numérotés.",
-            "Cinq jeux traditionnels" to "Ce même jeu sert pour l'Ottocento, la Mattazza, le Millone, le Terziglio et le Centocinquanta. Cette application joue le format classique à 4 joueurs en équipes sur 4 donnes (« 4 scartate »).",
-            "Invariant de score (99)" to "Les 62 cartes valent exactement 93 pts + 6 pts pour la 15e levée = 99 à chaque donne. Les annonces (Accusi) optionnelles sont comptées séparément."
+            "Guccini & Bologne" to "Inspiré du jeu bolonais à 62 cartes cher à Francesco Guccini, qui rêvait de voir le Tarocchino joué à New York, Londres et Paris.",
+            "Le jeu de 62 cartes" to "Raccourci depuis 78 cartes en retirant les 2–5 de chaque couleur : 4 couleurs de 10 cartes (40) + 22 Trionfi (21 atouts + le Mat). Seuls les atouts 5–16 portent un chiffre.",
+            "Modes officiels" to "Quatre Scartate (4 donnes exactes, une par donneur) et Ottocento (course à 800 pts) suivent les mêmes règles officielles bolognaises.",
+            "Comptage par paires (87 + 6 = 93)" to "20 honneurs (Angelo, Mondo, Bégato, Matto, 4 Rois = 5 ; Dames = 4 ; Cavaliers = 3 ; Valets = 2) comptent avec 1 cartaccia ; les 22 autres cartacce donnent 11 pts = 87 + 6 (dernière levée) = 93. Total arrondi au multiple de 5.",
+            "Mat & Scartata" to "Le Mat reste à son joueur mais oblige à rendre 1 cartaccia si l'adversaire gagne la levée. L'écart du donneur (hors Rois et 4 Tarocchi) revient à son équipe seulement si elle fait au moins 1 levée.",
+            "Cricche & Sequenze" to "En main avant la levée 1 ou dans les levées prises : Cricche (Tarocchi 18/36, Rois 17/34, Dames 14/28, Cavaliers 13/26, Valets 12/24 ; ×2 dès 3 = Criccone) et Sequenze (As, Maures, Grande, Couleurs : 10 pts pour 3, +5 par carte ; ×2 dès 3). Bégato et Mat sont jokers."
         )
         GameLanguage.IT -> listOf(
-            "Guccini e Bologna" to "Ispirato al tradizionale gioco bolognese da 62 carte amato da Francesco Guccini, che insegnava a studenti americani a Bologna e sognava il Tarocchino giocato a New York, Londra e Parigi.",
-            "Il mazzo da 62 carte" to "Ridotto dalle 78 carte originarie eliminando i 2, 3, 4 e 5 di ogni seme: quattro semi da 10 carte (40) più 22 Trionfi (21 briscole + il Matto).",
-            "1725 e fine Settecento" to "I quattro Mori sostituirono i quattro Papi nel 1725 sotto il legato Tommaso Ruffo. I numeri 5–16 e le figure a due teste arrivarono a fine Settecento; Bégato, Mori, Luna, Sole, Mondo, Angelo e Matto restano senza numero.",
-            "Cinque giochi tradizionali" to "Con lo stesso mazzo si giocano Ottocento, Mattazza, Millone, Terziglio e Centocinquanta. Questa app gioca la classica sfida a coppie in 4 smazzate (\"4 scartate\", una per mazziere).",
-            "Invariante di punteggio (99)" to "Le 62 carte sommano esattamente 93 punti + 6 punti per l'ultima presa = 99 ogni smazzata. Gli eventuali Accusi sono conteggiati separatamente."
+            "Guccini e Bologna" to "Ispirato al gioco bolognese da 62 carte amato da Francesco Guccini, che sognava il Tarocchino giocato a New York, Londra e Parigi.",
+            "Il mazzo da 62 carte" to "Ridotto dalle 78 carte eliminando i 2–5 di ogni seme: quattro semi da 10 carte (40) più 22 Trionfi (21 briscole + Matto). Solo i Trionfi 5–16 hanno il numero stampato.",
+            "Modalità ufficiali" to "Sia Quattro Scartate (esattamente 4 smazzate, una per mazziere) sia Ottocento (sfida agli 800 punti) seguono lo stesso regolamento ufficiale bolognese.",
+            "Conteggio a coppie (87 + 6 = 93)" to "I 20 onori (Angelo, Mondo, Bégato, Matto, 4 Re = 5; Regine = 4; Cavalli = 3; Fanti = 2) valgono abbinati a 1 cartaccia; le altre 22 cartacce danno 11 pt = 87 + 6 (ultima presa) = 93. Totale arrotondato al 5.",
+            "Matto e Scartata" to "Il Matto resta a chi lo gioca, ma se la presa è degli avversari si deve cedere 1 cartaccia. Il monte del mazziere (niente Re né 4 Tarocchi) va alla sua coppia solo se vince almeno 1 presa.",
+            "Cricche e Sequenze" to "Dichiarate in mano prima della 1ª presa o conteggiate nelle prese fatte: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 da 3 = Criccone) e Sequenze (Assi, Mori, Grande, Semi: 10 pt da 3, +5 ogni carta; ×2 da 3). Bégato e Matto sono contatori."
         )
     }
 
@@ -601,17 +635,23 @@ object Localization {
         }
     }
 
-    fun accusoName(kind: String, count: Int, lang: GameLanguage): String {
-        val label = when (kind) {
+    fun combinationName(entry: CombinationEntry, lang: GameLanguage): String {
+        val label = when (entry.kind) {
+            "TAROCCHI" -> when (lang) { GameLanguage.EN -> "Tarocchi"; GameLanguage.FR -> "Tarocchi"; GameLanguage.IT -> "Tarocchi" }
             "RE" -> when (lang) { GameLanguage.EN -> "Kings"; GameLanguage.FR -> "Rois"; GameLanguage.IT -> "Re" }
             "REGINA" -> when (lang) { GameLanguage.EN -> "Queens"; GameLanguage.FR -> "Dames"; GameLanguage.IT -> "Regine" }
             "CAVALLO" -> when (lang) { GameLanguage.EN -> "Cavaliers"; GameLanguage.FR -> "Cavaliers"; GameLanguage.IT -> "Cavalli" }
             "FANTE" -> when (lang) { GameLanguage.EN -> "Jacks"; GameLanguage.FR -> "Valets"; GameLanguage.IT -> "Fanti" }
-            "ASSO" -> when (lang) { GameLanguage.EN -> "Aces"; GameLanguage.FR -> "As"; GameLanguage.IT -> "Assi" }
-            "MORO" -> when (lang) { GameLanguage.EN -> "Moors"; GameLanguage.FR -> "Maures"; GameLanguage.IT -> "Mori" }
-            else -> kind
+            "ASSI" -> when (lang) { GameLanguage.EN -> "Aces"; GameLanguage.FR -> "As"; GameLanguage.IT -> "Assi" }
+            "MORI" -> when (lang) { GameLanguage.EN -> "Moors"; GameLanguage.FR -> "Maures"; GameLanguage.IT -> "Mori" }
+            "GRANDE" -> "Grande"
+            "DENARI" -> suitName(Suit.DENARI, lang)
+            "COPPE" -> suitName(Suit.COPPE, lang)
+            "SPADE" -> suitName(Suit.SPADE, lang)
+            "BASTONI" -> suitName(Suit.BASTONI, lang)
+            else -> entry.kind
         }
-        return "$count $label"
+        return "${entry.count} $label"
     }
 
     fun dealEndTitle(deal: Int, lang: GameLanguage): String = when (lang) {
@@ -662,28 +702,28 @@ object Localization {
         GameLanguage.IT -> "Ultima presa (+6)"
     }
 
-    fun dealTotalLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Deal total"
-        GameLanguage.FR -> "Total donne"
-        GameLanguage.IT -> "Totale smazzata"
+    fun declaredTitle(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Declared"
+        GameLanguage.FR -> "Annonces"
+        GameLanguage.IT -> "Dichiarati"
     }
 
-    fun matchTotalLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Match total"
-        GameLanguage.FR -> "Total partie"
-        GameLanguage.IT -> "Totale partita"
+    fun capturedCombosLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Captured"
+        GameLanguage.FR -> "Prises"
+        GameLanguage.IT -> "In presa"
     }
 
-    fun tricksLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Trick"
-        GameLanguage.FR -> "Levée"
-        GameLanguage.IT -> "Presa"
+    fun rawTotalLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Raw total"
+        GameLanguage.FR -> "Total brut"
+        GameLanguage.IT -> "Totale lordo"
     }
 
-    fun debugTitle(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Debug & Auto-Play"
-        GameLanguage.FR -> "Debug & Auto-Jeu"
-        GameLanguage.IT -> "Debug e Auto-Gioco"
+    fun roundedLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Rounded (5)"
+        GameLanguage.FR -> "Arrondi (5)"
+        GameLanguage.IT -> "Arrotond. (5)"
     }
 
     fun closeLabel(lang: GameLanguage): String = when (lang) {
@@ -692,15 +732,39 @@ object Localization {
         GameLanguage.IT -> "Chiudi"
     }
 
-    fun cardsCountLabel(n: Int, lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "$n cards"
-        GameLanguage.FR -> "$n cartes"
-        GameLanguage.IT -> "$n carte"
+    fun cardsCountLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Cards"
+        GameLanguage.FR -> "Cartes"
+        GameLanguage.IT -> "Carte"
     }
 
     fun soundLabel(muted: Boolean, lang: GameLanguage): String = when (lang) {
         GameLanguage.EN -> if (muted) "Unmute audio" else "Mute audio"
         GameLanguage.FR -> if (muted) "Activer le son" else "Couper le son"
         GameLanguage.IT -> if (muted) "Attiva audio" else "Disattiva audio"
+    }
+
+    fun infoTabHistoryLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Rules & History"
+        GameLanguage.FR -> "Règles & Histoire"
+        GameLanguage.IT -> "Storia e Regole"
+    }
+
+    fun infoTabDeckAtlasLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Card Atlas (62)"
+        GameLanguage.FR -> "Atlas des cartes (62)"
+        GameLanguage.IT -> "Atlante Carte (62)"
+    }
+
+    fun atlasHintLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Ordered left-to-right from strongest to weakest in each suit (red & black numerals are inverted)."
+        GameLanguage.FR -> "Classées de la plus forte à la plus faible (les chiffres rouges et noirs sont inversés)."
+        GameLanguage.IT -> "Ordinate da sinistra a destra dalla più forte alla più debole (nei semi rossi e neri i numeri sono invertiti)."
+    }
+
+    fun mattoSpecialAtlasTag(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Special"
+        GameLanguage.FR -> "Spécial"
+        GameLanguage.IT -> "Speciale"
     }
 }

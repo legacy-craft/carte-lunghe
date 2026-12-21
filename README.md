@@ -4,38 +4,44 @@
 [![Platform: Android](https://img.shields.io/badge/Platform-Android-3DDC84.svg?logo=android&logoColor=white)](https://developer.android.com)
 [![AI-Assisted](https://img.shields.io/badge/Development-AI--Assisted-8A2BE2.svg)](#license)
 
-An offline Android card game (Kotlin & Jetpack Compose) bringing the traditional **62-card Bolognese Tarocchino** to life in a warm walnut-wood osteria setting.
+An offline Android card game (Kotlin & Jetpack Compose) bringing the traditional **62-card Bolognese Tarocchino** to smartphone landscape in a warm walnut-wood osteria setting.
 
-Inspired by the historic game championed in Bologna by Francesco Guccini, *Carte Lunghe* follows authentic Bolognese card order, partnership trick-taking rules, and historical card design.
+Inspired by the historic game championed in Bologna by Francesco Guccini, *Carte Lunghe* follows authentic Bolognese card order, partnership trick-taking rules, and official scoring.
 
 ## Game Modes
 
-- **Quattro Scartate**: Classic 4-deal partnership match (one deal per dealer, counter-clockwise). Highest total score wins.
+Both modes follow the **exact same official Bolognese rules and scoring** (pair-counting `87 + 6 = 93`, *Matto* 1-card exchange, contingent dealer *monte*, *Cricche*/*Criccone*/*Sequenze*, and rounding each deal total to the nearest `5`):
+
+- **Quattro Scartate**: Classic 4-deal partnership match (one deal per dealer, counter-clockwise). Highest rounded total wins.
 - **Ottocento**: Traditional Bolognese race to **800 points** (with automatic tiebreaker deal if tied).
 
 ## Key Features
 
 - **Authentic 62-Card Bolognese Deck**:
   - 4 suits × 10 cards (Red suits: *Re > Regina > Cavallo > Fante > Asso > 6–10*; Black suits: *Re > Regina > Cavallo > Fante > 10–6 > Asso*).
-  - 22 Trionfi (*Angelo > Mondo > Sole > Luna > 16–5 > 4 Mori* of equal rank where the first played wins the tie *> Bégato*, plus the special *Matto*).
-  - Printed numerals appear **only** on Trionfi `5–16`, leaving *Bégato*, the four *Mori*, *Luna*, *Sole*, *Mondo*, *Angelo*, and *Matto* unnumbered.
+  - 22 Trionfi (*Angelo > Mondo > Sole > Luna > 16–5 > 4 Mori* of equal rank where the first played wins the tie *> Bégato*, plus the special *Matto* visually separated on the left).
+  - Printed numerals appear **only** on Trionfi `5–16`.
+- **Two Vector Card Styles (0 KB extra assets)**:
+  - **Mamluk / Bolognese**: Stylized Topkapi-inspired emblems with **long, straight, smooth ceremonial batons (*Bastoni lisci*)**, curved scimitar *Spade*, gilded chalice *Coppe*, and dinar medallion *Denari*.
+  - **French+**: Classic French suits (`♥ ♦ ♠ ♣`) with bold color-coded French-Tarot-style bottom name banners. Activated automatically on **Easy** difficulty, and switchable anytime during play via the top-right toggle.
+  - Designed for **smartphone landscape `2:1` cards** with always-visible left-aligned stacked corner indices and mini suit emblems.
+- **Official Rules & Scoring**:
+  - **Pair counting (`87 + 6 = 93`)**: 20 special honors (`Angelo/Mondo/Bégato/Matto/4 Re = 5`, `Regine = 4`, `Cavalli = 3`, `Fanti = 2`) paired with *cartacce* + 22 remaining *cartacce* (`11 pts`) = **`87` pts** + **`+6`** last trick = **`93` pts**, rounded to the nearest `5`.
+  - **Scambio del Matto**: *Matto* stays with its owner, who owes 1 *cartaccia* if the opposing team won the trick.
+  - **Dealer's *monte*** (*scartata*): Protects the 4 *Re* and 4 *Tarocchi*; awarded to the dealer's team only if they win at least 1 trick (*cappotto* hands it to opponents).
+  - **Cricche, Criccone & Sequenze**: Hand declarations before trick 1 and captured trick combinations (*Cricche* `18/36, 17/34, 14/28, 13/26, 12/24`, doubled with 3+; *Sequenze* `10` for 3, `+5` each extra, doubled with 3+), with *Bégato* and *Matto* as wildcards.
 - **Multi-Level Bot AI**:
-  - **Easy**: Casual heuristic play.
+  - **Easy**: Casual play (auto-selects French+ card style).
   - **Medium**: Partner-aware strategy with remaining-trump counting.
-  - **Hard (MC)**: Monte Carlo determinization with void-suit tracking, unbiased random sampling, and shared sample evaluation (CRN).
+  - **Hard**: Lookahead simulation respecting known void suits and real pair-counting weights.
   - **Mixed**: Randomized distinct difficulty assigned to each AI seat every match.
-- **Realistic Dealing & Table Pace**: `SecureRandom` Fisher-Yates shuffle, traditional player deck cut, animated counter-clockwise dealing with a **Skip** button, and selectable table pace (*Calm / Osteria / Fast*).
-- **On-Demand Auto Move**: Ask the Monte Carlo Hard AI for a suggested/automatic cut, discard, or card play whenever you are unsure.
-- **Osteria Atmosphere & Offline Audio**: Procedural walnut wood table, tall narrow ivory cards (*carte lunghe*), synthesized PCM audio (zero external audio files) with mute toggle, and toggleable ***Sapore d'osteria*** Bolognese speech bubbles with localized subtitles.
-- **Languages**: Full **EN / FR / IT** interface selected on the opening screen, plus long-press card gloss tooltips.
-- **Landscape & TV Friendly**: Forced landscape layout, single-row suit-grouped hand (no horizontal scrolling), and a dedicated **Exit App** button with confirmation dialog.
-- **Verification & Easter Egg**:
-  - Built-in Debug & Auto-Play drawer verifying the **99-point invariant** (62 cards = `93` points + `6` last-trick bonus = `99` every deal).
-  - Tap the top-left card emblem **5 times** to inspect all seats' hands, assigned bot difficulties, and the deck's **SHA-256** audit fingerprint.
+- **Realistic Dealing & On-Demand Auto Move**: `SecureRandom` Fisher-Yates shuffle, interactive player deck cut, animated counter-clockwise dealing with **Skip**, selectable table pace (*Calm / Osteria / Fast*), and an on-demand **Auto Move** button during your turn.
+- **Osteria Atmosphere & Offline Audio**: Procedural walnut wood table, synthesized PCM audio with mute toggle, toggleable ***Sapore d'osteria*** Bolognese speech bubbles with subtitles, full **EN / FR / IT** interface, and a 62-card **Card Atlas** inside the Rules & History modal.
+- **Secret Table Peek**: Tap the top-left card emblem **5 times** to inspect all seats' hands, assigned bot difficulties, and the deck's **SHA-256** audit fingerprint.
 
 ## Historical Notes
 
-The Bolognese Tarocchino pack was shortened from 78 to 62 cards by removing numerals `2`, `3`, `4`, and `5` in each suit. In 1725 the four **Mori** (Moors) replaced the four Popes, and numerals `5–16` along with double-ended artwork appeared in the late 18th century. Five traditional games share this deck: *Ottocento*, *Mattazza*, *Millone*, *Terziglio*, and *Centocinquanta*.
+The Bolognese Tarocchino pack was shortened from 78 to 62 cards by removing numerals `2`, `3`, `4`, and `5` in each suit. In 1725 the four **Mori** (Moors) replaced the four Popes, and numerals `5–16` along with double-ended artwork appeared in the late 18th century.
 
 ## Building
 
@@ -49,11 +55,9 @@ Requirements: JDK 17+ and Android SDK (API 24–37).
 ./gradlew :app:testDebugUnitTest
 ```
 
-Release builds read signing credentials from environment variables (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`) and do not require any API keys or internet permissions.
-
 ## Privacy
 
-- **100% offline**: The app requests **no** Android permissions (not even `INTERNET`).
+- **100% offline**: Requests **no** Android permissions (not even `INTERNET`).
 - No analytics, ads, trackers, or user accounts.
 
 ## License

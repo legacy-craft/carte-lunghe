@@ -31,17 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalBar
-import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -65,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.game.CardStyle
 import com.example.game.CarteLungheViewModel
 import com.example.game.GamePhase
 import com.example.game.GameUiState
@@ -76,12 +67,12 @@ import com.example.ui.components.BrassDealerToken
 import com.example.ui.components.CardGlossModal
 import com.example.ui.components.CartaLungaBack
 import com.example.ui.components.CartaLungaView
-import com.example.ui.components.DebugAutoPlayDrawer
 import com.example.ui.components.EasterEggPeekModal
 import com.example.ui.components.ExitAppConfirmDialog
 import com.example.ui.components.InfoHistoryModal
 import com.example.ui.components.LastTrickModal
 import com.example.ui.components.ModePickerOverlay
+import com.example.ui.components.OsteriaIcons
 import com.example.ui.components.OsteriaSpeechBubble
 import com.example.ui.components.OsteriaTableSurface
 import com.example.ui.components.ScoreSummaryModal
@@ -92,7 +83,6 @@ import com.example.ui.theme.DisplaySerif
 import com.example.ui.theme.IvoryAged
 import com.example.ui.theme.IvoryStock
 import com.example.ui.theme.LogMono
-import com.example.ui.theme.SepiaInk
 import com.example.ui.theme.StatusOkLight
 import com.example.ui.theme.WalnutDark
 
@@ -110,8 +100,7 @@ fun CarteLungheScreen(
             state.inspectedCard != null -> viewModel.inspectCard(null)
             state.showLastTrickModal -> viewModel.setShowLastTrickModal(false)
             state.showInfoModal -> viewModel.setShowInfoModal(false)
-            state.showDebugDrawer -> viewModel.setShowDebugDrawer(false)
-            state.showModePicker && state.playLog.isNotEmpty() -> viewModel.closeModePicker()
+            state.showModePicker && state.hasStartedMatch -> viewModel.closeModePicker()
             state.showModePicker -> viewModel.setShowExitConfirm(true)
             else -> viewModel.openModePicker()
         }
@@ -122,15 +111,17 @@ fun CarteLungheScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             val lang = state.language
             val isSouthDiscard = state.phase == GamePhase.DISCARDING &&
-                state.dealer == PlayerSeat.SOUTH && !state.autoPlayAll
+                state.dealer == PlayerSeat.SOUTH
+            val isSouthDeclare = state.phase == GamePhase.DECLARING &&
+                state.pendingSouthDeclaration != null
             val isSouthTurn = state.phase == GamePhase.PLAYING &&
-                state.currentTurn == PlayerSeat.SOUTH && !state.autoPlayAll
+                state.currentTurn == PlayerSeat.SOUTH
             val isSouthCut = state.phase == GamePhase.CUTTING &&
-                state.cutter == PlayerSeat.SOUTH && !state.autoPlayAll
+                state.cutter == PlayerSeat.SOUTH
 
             // 1. TOP-LEFT: Mode / Difficulty / Deal / Score Plaque (tap card emblem 5x for Easter egg!)
             ModeAndScorePlaque(
@@ -155,14 +146,14 @@ fun CarteLungheScreen(
                 SeatBubbleOverlay(state, PlayerSeat.NORTH, Modifier.padding(top = 4.dp))
             }
 
-            // 3. TOP-RIGHT: Clean icon pill (language & difficulty are chosen on the first screen)
+            // 3. TOP-RIGHT: Clean compact smartphone toolbar (includes Card Style toggle!)
             OsteriaActionPill(
                 state = state,
+                onToggleCardStyle = viewModel::toggleCardStyle,
                 onToggleMute = viewModel::toggleMute,
                 onToggleTavern = viewModel::toggleTavernFlavor,
                 onToggleAccusi = viewModel::toggleAccusi,
                 onOpenInfo = { viewModel.setShowInfoModal(true) },
-                onOpenDebug = { viewModel.setShowDebugDrawer(true) },
                 onOpenHome = viewModel::openModePicker,
                 onRequestExit = { viewModel.setShowExitConfirm(true) },
                 modifier = Modifier.align(Alignment.TopEnd)
@@ -170,7 +161,7 @@ fun CarteLungheScreen(
 
             // 4. LEFT-CENTER: West Opponent Plaque
             Column(
-                modifier = Modifier.align(Alignment.CenterStart).offset(y = (-24).dp),
+                modifier = Modifier.align(Alignment.CenterStart).offset(y = (-28).dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 SeatPlaque(
@@ -187,7 +178,7 @@ fun CarteLungheScreen(
 
             // 5. RIGHT-CENTER: East Opponent Plaque
             Column(
-                modifier = Modifier.align(Alignment.CenterEnd).offset(y = (-24).dp),
+                modifier = Modifier.align(Alignment.CenterEnd).offset(y = (-28).dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 SeatPlaque(
@@ -206,9 +197,9 @@ fun CarteLungheScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (-26).dp)
-                    .width(440.dp)
-                    .height(215.dp),
+                    .offset(y = (-28).dp)
+                    .width(420.dp)
+                    .height(205.dp),
                 contentAlignment = Alignment.Center
             ) {
                 when (state.phase) {
@@ -224,8 +215,8 @@ fun CarteLungheScreen(
                     )
                     else -> CenterTrickArena(
                         state = state,
-                        cardW = 54.dp,
-                        cardH = 96.dp,
+                        cardW = 50.dp,
+                        cardH = 100.dp,
                         onInspectCard = viewModel::inspectCard
                     )
                 }
@@ -237,26 +228,46 @@ fun CarteLungheScreen(
                     onClick = { viewModel.setShowLastTrickModal(true) },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(bottom = 112.dp, end = 4.dp)
+                        .padding(bottom = 118.dp, end = 2.dp)
                         .testTag("last_trick_button")
                 ) {
-                    Icon(Icons.Default.History, contentDescription = null, tint = BrassGold, modifier = Modifier.size(15.dp))
+                    Icon(OsteriaIcons.History, contentDescription = null, tint = BrassGold, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(Localization.lastTrickLabel(lang), fontSize = 10.5.sp, color = IvoryStock)
+                    Text(Localization.lastTrickLabel(lang), fontSize = 10.sp, color = IvoryStock)
                 }
             }
 
-            // Optional Accusi chip
-            if (state.accusiEnabled && state.dealAccusi.isNotEmpty() && state.trickNumber <= 2 &&
+            // Subtle status pill: pending Matto debt OR announced combinations (tricks 1–2)
+            val mattoDebt = state.mattoDebtTeam
+            if (mattoDebt != null && state.phase == GamePhase.PLAYING) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = 122.dp, start = 2.dp)
+                        .background(BolognaCrimson.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
+                        .border(0.8.dp, BrassGold, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .testTag("matto_debt_chip")
+                ) {
+                    Text(
+                        text = Localization.mattoExchangeNote(mattoDebt, lang),
+                        color = IvoryStock,
+                        fontSize = 9.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else if (state.accusiEnabled && state.handDeclarations.isNotEmpty() && state.trickNumber <= 2 &&
                 state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING
             ) {
-                val summary = state.dealAccusi.joinToString(" • ") { a ->
-                    "${Localization.seatName(a.seat, lang)}: ${Localization.accusoName(a.kind, a.count, lang)} +${a.bonusPoints}"
+                val summary = state.handDeclarations.values.joinToString(" • ") { d ->
+                    val items = d.summary.entries.joinToString(",") { Localization.combinationName(it, lang) }
+                    "${Localization.seatName(d.seat, lang)}: $items (+${d.summary.totalPoints})"
                 }
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(bottom = 118.dp, start = 4.dp)
+                        .padding(bottom = 122.dp, start = 2.dp)
                         .background(WalnutDark.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
                         .border(0.8.dp, BrassDark.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -264,20 +275,20 @@ fun CarteLungheScreen(
                     Text(
                         text = summary,
                         color = BrassGold,
-                        fontSize = 9.5.sp,
+                        fontSize = 9.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            // 7. BOTTOM: South Plaque + inline prompt + on-demand Auto Move button + Fanned Hand
+            // 7. BOTTOM: South Plaque + inline prompt + on-demand Auto Move button + 2:1 Hand
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -287,18 +298,18 @@ fun CarteLungheScreen(
                     SeatPlaque(
                         shortLabel = "S",
                         isDealer = state.dealer == PlayerSeat.SOUTH,
-                        isActive = isSouthTurn || isSouthDiscard || isSouthCut,
+                        isActive = isSouthTurn || isSouthDiscard || isSouthCut || isSouthDeclare,
                         primaryStat = "${state.noiTricksWon}/${state.loroTricksWon}",
                         secondaryStat = "${state.noiMatchPoints + state.liveNoiPilePts} pts",
-                        subLabel = "TRICKS"
+                        subLabel = Localization.tricksLabelShort(lang)
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     when {
                         isSouthCut -> {
                             Text(
                                 text = Localization.cutDeckPrompt(state.cutter, true, lang),
                                 color = BrassGold,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Medium
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -312,7 +323,7 @@ fun CarteLungheScreen(
                             Text(
                                 text = Localization.dealingPrompt(state.dealingCount, lang),
                                 color = IvoryAged,
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 fontStyle = FontStyle.Italic
                             )
                         }
@@ -320,12 +331,12 @@ fun CarteLungheScreen(
                             Text(
                                 text = Localization.discardPrompt(2 - state.selectedDiscards.size, lang),
                                 color = BrassGold,
-                                fontSize = 11.5.sp,
+                                fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             AutoMoveChip(
                                 label = Localization.autoMoveBtn(lang),
                                 enabled = !state.aiThinking,
@@ -338,17 +349,41 @@ fun CarteLungheScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
                                 modifier = Modifier.testTag("confirm_discard_button")
                             ) {
-                                Text(Localization.confirmDiscardBtn(lang), fontSize = 11.sp)
+                                Text(Localization.confirmDiscardBtn(lang), fontSize = 10.5.sp)
+                            }
+                        }
+                        isSouthDeclare -> {
+                            val pendingPts = state.pendingSouthDeclaration?.totalPoints ?: 0
+                            Text(
+                                text = Localization.declarePrompt(pendingPts, lang),
+                                color = BrassGold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            OutlinedButton(
+                                onClick = { viewModel.confirmSouthDeclaration(declare = false) },
+                                modifier = Modifier.testTag("keep_secret_button")
+                            ) {
+                                Text(Localization.keepSecretBtn(lang), color = IvoryStock, fontSize = 10.5.sp)
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Button(
+                                onClick = { viewModel.confirmSouthDeclaration(declare = true) },
+                                colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
+                                modifier = Modifier.testTag("declare_combos_button")
+                            ) {
+                                Text(Localization.declareCombosBtn(lang), fontSize = 10.5.sp)
                             }
                         }
                         isSouthTurn -> {
                             Text(
                                 text = Localization.tapLitCardHint(lang),
                                 color = BrassGold.copy(alpha = 0.92f),
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Medium
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             AutoMoveChip(
                                 label = Localization.autoMoveBtn(lang),
                                 enabled = !state.aiThinking,
@@ -357,30 +392,23 @@ fun CarteLungheScreen(
                         }
                         state.aiThinking -> {
                             Text(
-                                text = "${Localization.seatName(state.currentTurn, lang)} (MC)...",
+                                text = "${Localization.seatName(state.currentTurn, lang)}...",
                                 color = BrassGold,
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 fontStyle = FontStyle.Italic
-                            )
-                        }
-                        state.autoPlayAll -> {
-                            Text(
-                                text = "AI Auto-Play active",
-                                color = BrassGold,
-                                fontSize = 11.5.sp
                             )
                         }
                         else -> {
                             Text(
                                 text = "${Localization.seatName(state.currentTurn, lang)}...",
                                 color = IvoryAged.copy(alpha = 0.72f),
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 fontStyle = FontStyle.Italic
                             )
                         }
                     }
 
-                    SeatBubbleOverlay(state, PlayerSeat.SOUTH, Modifier.padding(start = 10.dp))
+                    SeatBubbleOverlay(state, PlayerSeat.SOUTH, Modifier.padding(start = 8.dp))
                 }
 
                 SouthHandSingleRow(
@@ -414,6 +442,7 @@ fun CarteLungheScreen(
             if (state.showInfoModal) {
                 InfoHistoryModal(
                     lang = lang,
+                    cardStyle = state.cardStyle,
                     onDismiss = { viewModel.setShowInfoModal(false) }
                 )
             }
@@ -422,6 +451,7 @@ fun CarteLungheScreen(
                 CardGlossModal(
                     card = card,
                     lang = lang,
+                    cardStyle = state.cardStyle,
                     onDismiss = { viewModel.inspectCard(null) }
                 )
             }
@@ -430,19 +460,8 @@ fun CarteLungheScreen(
                 LastTrickModal(
                     outcome = state.lastTrickOutcome!!,
                     lang = lang,
+                    cardStyle = state.cardStyle,
                     onDismiss = { viewModel.setShowLastTrickModal(false) }
-                )
-            }
-
-            if (state.showDebugDrawer) {
-                DebugAutoPlayDrawer(
-                    state = state,
-                    onDismiss = { viewModel.setShowDebugDrawer(false) },
-                    onToggleAutoPlay = viewModel::toggleAutoPlayAll,
-                    onToggleFastSpeed = viewModel::setFastAutoPlay,
-                    onStepCard = viewModel::stepSingleAction,
-                    onStepTrick = viewModel::stepFullTrick,
-                    onNewMatch = { viewModel.startNewMatch(mode = state.gameMode, showPicker = false) }
                 )
             }
 
@@ -467,6 +486,12 @@ fun CarteLungheScreen(
     }
 }
 
+private fun Localization.tricksLabelShort(lang: com.example.game.GameLanguage): String = when (lang) {
+    com.example.game.GameLanguage.EN -> "TRICKS"
+    com.example.game.GameLanguage.FR -> "LEVÉES"
+    com.example.game.GameLanguage.IT -> "PRESE"
+}
+
 @Composable
 private fun AutoMoveChip(
     label: String,
@@ -479,13 +504,13 @@ private fun AutoMoveChip(
         modifier = Modifier.testTag("auto_move_button")
     ) {
         Icon(
-            imageVector = Icons.Default.AutoFixHigh,
+            imageVector = OsteriaIcons.AutoWand,
             contentDescription = null,
             tint = if (enabled) BrassGold else IvoryAged.copy(alpha = 0.4f),
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(14.dp)
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(label, color = if (enabled) BrassGold else IvoryAged.copy(alpha = 0.4f), fontSize = 11.sp)
+        Text(label, color = if (enabled) BrassGold else IvoryAged.copy(alpha = 0.4f), fontSize = 10.5.sp)
     }
 }
 
@@ -504,7 +529,7 @@ private fun DeckCutArena(
     )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -517,27 +542,27 @@ private fun DeckCutArena(
                 color = BrassGold,
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
+                fontSize = 14.5.sp
             )
         }
 
         Box(
-            modifier = Modifier.height(100.dp).width(220.dp),
+            modifier = Modifier.height(94.dp).width(220.dp),
             contentAlignment = Alignment.Center
         ) {
             CartaLungaBack(
-                width = 50.dp,
-                height = 86.dp,
+                width = 45.dp,
+                height = 90.dp,
                 modifier = Modifier.offset(x = (-18).dp - splitOffset, y = 4.dp)
             )
             CartaLungaBack(
-                width = 50.dp,
-                height = 86.dp,
+                width = 45.dp,
+                height = 90.dp,
                 modifier = Modifier.offset(x = (-12).dp - splitOffset * 0.5f, y = 0.dp)
             )
             CartaLungaBack(
-                width = 50.dp,
-                height = 86.dp,
+                width = 45.dp,
+                height = 90.dp,
                 modifier = Modifier.offset(x = 12.dp + splitOffset, y = (-4).dp)
             )
             if (!state.cutAnimating) {
@@ -581,9 +606,9 @@ private fun DeckCutArena(
                     colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
                     modifier = Modifier.testTag("confirm_cut_button")
                 ) {
-                    Icon(Icons.Default.ContentCut, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(OsteriaIcons.Cut, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(Localization.cutDeckBtn(lang), fontSize = 11.5.sp)
+                    Text(Localization.cutDeckBtn(lang), fontSize = 11.sp)
                 }
             }
         }
@@ -607,8 +632,8 @@ private fun DealingAnimationArena(
     )
     val flyY by animateDpAsState(
         targetValue = when (target) {
-            PlayerSeat.NORTH -> (-72).dp
-            PlayerSeat.SOUTH -> 72.dp
+            PlayerSeat.NORTH -> (-68).dp
+            PlayerSeat.SOUTH -> 68.dp
             else -> 0.dp
         },
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 420f),
@@ -616,12 +641,12 @@ private fun DealingAnimationArena(
     )
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CartaLungaBack(width = 50.dp, height = 86.dp, modifier = Modifier.offset(x = 3.dp, y = 3.dp))
-        CartaLungaBack(width = 50.dp, height = 86.dp)
+        CartaLungaBack(width = 45.dp, height = 90.dp, modifier = Modifier.offset(x = 3.dp, y = 3.dp))
+        CartaLungaBack(width = 45.dp, height = 90.dp)
         if (target != null) {
             CartaLungaBack(
-                width = 40.dp,
-                height = 68.dp,
+                width = 36.dp,
+                height = 72.dp,
                 modifier = Modifier.offset(x = flyX, y = flyY)
             )
         }
@@ -677,18 +702,18 @@ private fun ModeAndScorePlaque(
             .shadow(4.dp, shape)
             .background(WalnutDark.copy(alpha = 0.72f), shape)
             .border(1.dp, BrassDark.copy(alpha = 0.65f), shape)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(width = 36.dp, height = 48.dp)
+                .size(width = 32.dp, height = 46.dp)
                 .clickable(onClick = onEmblemTap)
                 .testTag("trump_emblem_easter_egg"),
             contentAlignment = Alignment.Center
         ) {
-            CartaLungaBack(width = 24.dp, height = 40.dp)
+            CartaLungaBack(width = 21.dp, height = 42.dp)
         }
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
@@ -696,7 +721,7 @@ private fun ModeAndScorePlaque(
                 color = BrassGold,
                 fontFamily = LogMono,
                 fontWeight = FontWeight.Bold,
-                fontSize = 8.5.sp,
+                fontSize = 8.sp,
                 letterSpacing = 0.4.sp
             )
             Text(
@@ -704,29 +729,29 @@ private fun ModeAndScorePlaque(
                 color = IvoryStock,
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 18.sp
+                fontSize = 15.5.sp,
+                lineHeight = 17.sp
             )
             Text(
                 text = "${Localization.dealBadgeForMode(state.dealNumber, state.gameMode, lang)} • T${state.trickNumber}/15",
                 color = IvoryAged.copy(alpha = 0.75f),
-                fontSize = 9.5.sp
+                fontSize = 9.sp
             )
         }
     }
 }
 
 /**
- * Clean top-right pill toolbar (no inline language switcher — chosen on the first screen).
+ * Clean top-right smartphone action pill with one-tap Mamluk / French+ Card Style toggle.
  */
 @Composable
 private fun OsteriaActionPill(
     state: GameUiState,
+    onToggleCardStyle: () -> Unit,
     onToggleMute: () -> Unit,
     onToggleTavern: () -> Unit,
     onToggleAccusi: () -> Unit,
     onOpenInfo: () -> Unit,
-    onOpenDebug: () -> Unit,
     onOpenHome: () -> Unit,
     onRequestExit: () -> Unit,
     modifier: Modifier = Modifier
@@ -738,47 +763,47 @@ private fun OsteriaActionPill(
             .shadow(4.dp, shape)
             .background(WalnutDark.copy(alpha = 0.72f), shape)
             .border(1.dp, BrassDark.copy(alpha = 0.65f), shape)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .padding(horizontal = 3.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        IconButton(onClick = onToggleCardStyle, modifier = Modifier.testTag("card_style_toggle")) {
+            Icon(
+                imageVector = OsteriaIcons.Style,
+                contentDescription = Localization.cardStyleLabel(state.cardStyle, lang),
+                tint = if (state.cardStyle == CardStyle.FRENCH_PLUS) StatusOkLight else BrassGold,
+                modifier = Modifier.size(19.dp)
+            )
+        }
         IconButton(onClick = onToggleMute, modifier = Modifier.testTag("audio_mute_toggle")) {
             Icon(
-                imageVector = if (state.isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                imageVector = if (state.isMuted) OsteriaIcons.VolumeOff else OsteriaIcons.VolumeUp,
                 contentDescription = Localization.soundLabel(state.isMuted, lang),
                 tint = if (state.isMuted) IvoryStock.copy(alpha = 0.35f) else BrassGold,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         IconButton(onClick = onToggleTavern, modifier = Modifier.testTag("tavern_flavor_toggle")) {
             Icon(
-                imageVector = Icons.Default.LocalBar,
+                imageVector = OsteriaIcons.TavernGlass,
                 contentDescription = Localization.tavernFlavorLabel(lang),
                 tint = if (state.tavernFlavorOn) BrassGold else IvoryStock.copy(alpha = 0.35f),
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         IconButton(onClick = onToggleAccusi, modifier = Modifier.testTag("accusi_toggle")) {
             Icon(
-                imageVector = Icons.Default.AutoAwesome,
+                imageVector = OsteriaIcons.Sparkle,
                 contentDescription = Localization.accusiToggleLabel(lang),
                 tint = if (state.accusiEnabled) StatusOkLight else IvoryStock.copy(alpha = 0.35f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
         }
         IconButton(onClick = onOpenInfo, modifier = Modifier.testTag("info_button")) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                imageVector = OsteriaIcons.MenuBook,
                 contentDescription = Localization.infoTitle(lang),
                 tint = BrassGold,
-                modifier = Modifier.size(19.dp)
-            )
-        }
-        IconButton(onClick = onOpenDebug, modifier = Modifier.testTag("debug_drawer_button")) {
-            Icon(
-                imageVector = Icons.Default.BugReport,
-                contentDescription = Localization.debugTitle(lang),
-                tint = if (state.autoPlayAll) BrassGold else IvoryStock,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         IconButton(onClick = onOpenHome, modifier = Modifier.testTag("home_modes_button")) {
@@ -786,15 +811,15 @@ private fun OsteriaActionPill(
                 imageVector = Icons.Default.Home,
                 contentDescription = Localization.homeLabel(lang),
                 tint = IvoryStock,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         IconButton(onClick = onRequestExit, modifier = Modifier.testTag("exit_app_button")) {
             Icon(
-                imageVector = Icons.Default.PowerSettingsNew,
+                imageVector = OsteriaIcons.Power,
                 contentDescription = Localization.exitAppLabel(lang),
                 tint = IvoryAged.copy(alpha = 0.85f),
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -820,9 +845,9 @@ private fun SeatPlaque(
                 color = if (isActive) BrassGold else BrassDark.copy(alpha = 0.50f),
                 shape = shape
             )
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Column(horizontalAlignment = Alignment.Start) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -831,23 +856,23 @@ private fun SeatPlaque(
                     color = IvoryStock,
                     fontFamily = DisplaySerif,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    lineHeight = 16.sp
+                    fontSize = 14.sp,
+                    lineHeight = 15.sp
                 )
                 if (isDealer) {
-                    BrassDealerToken(label = "M", modifier = Modifier.size(17.dp))
+                    BrassDealerToken(label = "M", modifier = Modifier.size(16.dp))
                 }
             }
             Text(
                 text = secondaryStat,
                 color = IvoryAged.copy(alpha = 0.78f),
-                fontSize = 9.5.sp,
-                lineHeight = 11.sp
+                fontSize = 9.sp,
+                lineHeight = 10.sp
             )
         }
         VerticalDivider(
             color = BrassDark.copy(alpha = 0.45f),
-            modifier = Modifier.height(24.dp),
+            modifier = Modifier.height(22.dp),
             thickness = 1.dp
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -856,13 +881,13 @@ private fun SeatPlaque(
                 color = BrassGold,
                 fontFamily = LogMono,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                lineHeight = 14.sp
+                fontSize = 12.5.sp,
+                lineHeight = 13.5.sp
             )
             Text(
                 text = subLabel.uppercase(),
                 color = IvoryAged.copy(alpha = 0.65f),
-                fontSize = 7.5.sp,
+                fontSize = 7.sp,
                 letterSpacing = 0.4.sp,
                 maxLines = 1
             )
@@ -895,7 +920,7 @@ private fun CenterTrickArena(
     val lang = state.language
     val playBySeat = state.currentTrick.associateBy { it.seat }
     val banner = state.trickResolvingBanner
-    val isSouthTurn = state.phase == GamePhase.PLAYING && state.currentTurn == PlayerSeat.SOUTH && !state.autoPlayAll
+    val isSouthTurn = state.phase == GamePhase.PLAYING && state.currentTurn == PlayerSeat.SOUTH
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (banner != null) {
@@ -911,8 +936,8 @@ private fun CenterTrickArena(
                     color = BrassGold,
                     fontFamily = DisplaySerif,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    fontSize = 12.5.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
                 )
             }
         } else if (state.phase == GamePhase.PLAYING) {
@@ -928,12 +953,12 @@ private fun CenterTrickArena(
                     .align(Alignment.TopCenter)
                     .background(WalnutDark.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
                     .border(1.dp, if (isSouthTurn) BrassGold.copy(alpha = 0.85f) else BrassDark.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = pillText,
                     color = if (isSouthTurn) BrassGold else IvoryAged,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -942,7 +967,7 @@ private fun CenterTrickArena(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 24.dp),
+                .padding(top = 22.dp),
             contentAlignment = Alignment.Center
         ) {
             playBySeat[PlayerSeat.NORTH]?.let { play ->
@@ -952,6 +977,7 @@ private fun CenterTrickArena(
                     height = cardH,
                     highlighted = banner?.winner == PlayerSeat.NORTH,
                     compact = true,
+                    cardStyle = state.cardStyle,
                     modifier = Modifier
                         .offset(y = (-cardH * 0.24f))
                         .clickable { onInspectCard(play.card) }
@@ -964,8 +990,9 @@ private fun CenterTrickArena(
                     height = cardH,
                     highlighted = banner?.winner == PlayerSeat.WEST,
                     compact = true,
+                    cardStyle = state.cardStyle,
                     modifier = Modifier
-                        .offset(x = (-cardW * 1.18f), y = 6.dp)
+                        .offset(x = (-cardW * 1.24f), y = 4.dp)
                         .clickable { onInspectCard(play.card) }
                 )
             }
@@ -976,8 +1003,9 @@ private fun CenterTrickArena(
                     height = cardH,
                     highlighted = banner?.winner == PlayerSeat.EAST,
                     compact = true,
+                    cardStyle = state.cardStyle,
                     modifier = Modifier
-                        .offset(x = (cardW * 1.18f), y = 6.dp)
+                        .offset(x = (cardW * 1.24f), y = 4.dp)
                         .clickable { onInspectCard(play.card) }
                 )
             }
@@ -988,8 +1016,9 @@ private fun CenterTrickArena(
                     height = cardH,
                     highlighted = banner?.winner == PlayerSeat.SOUTH,
                     compact = true,
+                    cardStyle = state.cardStyle,
                     modifier = Modifier
-                        .offset(y = (cardH * 0.30f))
+                        .offset(y = (cardH * 0.28f))
                         .clickable { onInspectCard(play.card) }
                 )
             }
@@ -998,9 +1027,11 @@ private fun CenterTrickArena(
 }
 
 /**
- * Oh! Well-inspired suit-grouped single-row hand layout:
- * dynamically sizes card overlap so all 15-17 cards fit simultaneously across
- * the landscape width with clean gaps separating each suit group.
+ * Smartphone-first 2:1 single-row hand layout (50×100 dp cards):
+ * - Separates each suit group AND visually separates Matto (left of Bégato) so it
+ *   never looks stronger than Angelo.
+ * - Dynamically sizes overlap so all 15–17 cards fit simultaneously in landscape with
+ *   every left-stacked corner index & mini suit clearly legible.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1013,12 +1044,12 @@ private fun SouthHandSingleRow(
     val legalIds = state.legalSouthMoves
     val selectedIds = state.selectedDiscards.map { it.id }.toSet()
     val isSouthDiscard = state.phase == GamePhase.DISCARDING &&
-        state.dealer == PlayerSeat.SOUTH && !state.autoPlayAll
+        state.dealer == PlayerSeat.SOUTH
     val isSouthTurn = state.phase == GamePhase.PLAYING &&
-        state.currentTurn == PlayerSeat.SOUTH && !state.autoPlayAll
+        state.currentTurn == PlayerSeat.SOUTH
 
-    val cardW = 54.dp
-    val cardH = 96.dp
+    val cardW = 50.dp
+    val cardH = 100.dp
     val containerH = cardH + 14.dp
 
     if (hand.isEmpty()) {
@@ -1033,23 +1064,25 @@ private fun SouthHandSingleRow(
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        val suitChanges = hand.zipWithNext().count { (a, b) -> a.suit != b.suit }
-        val suitGap = if (suitChanges > 0) 9.dp else 0.dp
-        val maxSpan = (maxWidth - 16.dp).coerceAtLeast(cardW)
+        val gapChanges = hand.zipWithNext().count { (a, b) ->
+            a.suit != b.suit || a.isMatto != b.isMatto
+        }
+        val groupGap = if (gapChanges > 0) 9.dp else 0.dp
+        val maxSpan = (maxWidth - 12.dp).coerceAtLeast(cardW)
         val totalCards = hand.size
         val stepX = if (totalCards <= 1) {
             0.dp
         } else {
-            val ideal = (maxSpan - cardW - suitGap * suitChanges) / (totalCards - 1)
+            val ideal = (maxSpan - cardW - groupGap * gapChanges) / (totalCards - 1)
             ideal.coerceIn(22.dp, cardW + 4.dp)
         }
         val effectiveGap = if (totalCards <= 1) {
             0.dp
         } else {
             val leftover = maxSpan - cardW - stepX * (totalCards - 1)
-            if (suitChanges > 0) (leftover / suitChanges).coerceIn(0.dp, suitGap) else 0.dp
+            if (gapChanges > 0) (leftover / gapChanges).coerceIn(0.dp, groupGap) else 0.dp
         }
-        val rowWidth = cardW + stepX * (totalCards - 1) + effectiveGap * suitChanges
+        val rowWidth = cardW + stepX * (totalCards - 1) + effectiveGap * gapChanges
 
         Box(
             modifier = Modifier
@@ -1059,8 +1092,9 @@ private fun SouthHandSingleRow(
             var cursorX = 0.dp
             hand.forEachIndexed { idx, card ->
                 if (idx > 0) {
+                    val prev = hand[idx - 1]
                     cursorX += stepX
-                    if (hand[idx - 1].suit != card.suit) {
+                    if (prev.suit != card.suit || prev.isMatto != card.isMatto) {
                         cursorX += effectiveGap
                     }
                 }
@@ -1083,6 +1117,7 @@ private fun SouthHandSingleRow(
                     selected = isSelected,
                     dimmed = (isSouthTurn || isSouthDiscard) && !isLegal,
                     compact = true,
+                    cardStyle = state.cardStyle,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .offset(x = cursorX, y = liftY)

@@ -1,9 +1,15 @@
 package com.example
 
 import com.example.game.BotDifficulty
+import com.example.game.CardStyle
+import com.example.game.CombinationCategory
+import com.example.game.CombinationSummary
+import com.example.game.GameMode
+import com.example.game.GameUiState
 import com.example.game.PlayerSeat
 import com.example.game.Suit
 import com.example.game.TarocchinoAi
+import com.example.game.TarocchinoCard
 import com.example.game.TarocchinoDeck
 import com.example.game.TarocchinoRules
 import com.example.game.Team
@@ -11,7 +17,6 @@ import com.example.game.TrickPlay
 import com.example.game.TrionfoKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,16 +25,20 @@ import kotlin.random.Random
 class CarteLungheRulesTest {
 
     @Test
-    fun deckHas62CardsAndSumsTo93() {
+    fun deckHas62CardsAndOfficialHalfPointInvariant87() {
         val deck = TarocchinoDeck.createDeck()
         assertEquals(62, deck.size)
-        assertEquals(93, deck.sumOf { it.pointValue })
         assertEquals(40, deck.count { !it.suit.isTrump })
         assertEquals(22, deck.count { it.suit.isTrump })
+        assertEquals(20, deck.count { it.isSpecialHonor })
+        assertEquals(42, deck.count { !it.isSpecialHonor })
+        assertEquals(TarocchinoDeck.EXPECTED_DECK_HALF_POINTS, deck.sumOf { it.halfPointWeight })
+        assertEquals(87, deck.sumOf { it.halfPointWeight } / 2)
+        assertEquals(93, 87 + TarocchinoDeck.LAST_TRICK_BONUS)
     }
 
     @Test
-    fun onlyTrionfi5To16HavePrintedNumerals() {
+    fun onlyTrionfi5To16HavePrintedNumeralsAndMattoIsLeftOfBegato() {
         val deck = TarocchinoDeck.createDeck()
         val trionfi = deck.filter { it.suit == Suit.TRIONFI }
         val numbered = trionfi.filter { it.printedNumber != null }
@@ -44,16 +53,28 @@ class CarteLungheRulesTest {
             val card = trionfi.first { it.trionfoKind == kind }
             assertNull("Expected $kind to be unnumbered", card.printedNumber)
         }
+        val matto = trionfi.first { it.isMatto }
+        val begato = trionfi.first { it.trionfoKind == TrionfoKind.BEGATO }
+        assertTrue("Expected Matto sorted left of Bégato", matto.sortOrder < begato.sortOrder)
+    }
+
+    @Test
+    fun roundingToNearest5MatchesOfficialRules() {
+        assertEquals(0, TarocchinoRules.roundToNearest5(0))
+        assertEquals(0, TarocchinoRules.roundToNearest5(2))
+        assertEquals(5, TarocchinoRules.roundToNearest5(3))
+        assertEquals(85, TarocchinoRules.roundToNearest5(87))
+        assertEquals(90, TarocchinoRules.roundToNearest5(88))
+        assertEquals(90, TarocchinoRules.roundToNearest5(92))
+        assertEquals(95, TarocchinoRules.roundToNearest5(93))
     }
 
     @Test
     fun redAndBlackSuitOrderingIsExact() {
         val deck = TarocchinoDeck.createDeck().associateBy { it.id }
-        // Red suit (Denari): Asso beats 6, 6 beats 10
         assertTrue(deck["DENARI_ASSO"]!!.trickRank > deck["DENARI_6"]!!.trickRank)
         assertTrue(deck["DENARI_6"]!!.trickRank > deck["DENARI_10"]!!.trickRank)
         assertTrue(deck["DENARI_FANTE"]!!.trickRank > deck["DENARI_ASSO"]!!.trickRank)
-        // Black suit (Spade): 10 beats 6, 6 beats Asso
         assertTrue(deck["SPADE_10"]!!.trickRank > deck["SPADE_6"]!!.trickRank)
         assertTrue(deck["SPADE_6"]!!.trickRank > deck["SPADE_ASSO"]!!.trickRank)
         assertTrue(deck["SPADE_FANTE"]!!.trickRank > deck["SPADE_10"]!!.trickRank)
@@ -92,62 +113,199 @@ class CarteLungheRulesTest {
     }
 
     @Test
-    fun fourDealsSimulatedMatchAlwaysSumsTo99() {
+    fun officialDiscardRuleProtectsKingsAndFourTarocchiOnly() {
+        val deck = TarocchinoDeck.createDeck().associateBy { it.id }
+        val hand = listOf(
+            deck["DENARI_RE"]!!, deck["TR_ANGELO"]!!, deck["TR_MONDO"]!!,
+            deck["TR_BEGATO"]!!, deck["TR_MATTO"]!!, deck["TR_10"]!!, deck["COPPE_7"]!!
+        )
+        val legal = TarocchinoRules.getLegalDiscards(hand, emptyList()).map { it.id }.toSet()
+        assertFalse("DENARI_RE" in legal)
+        assertFalse("TR_ANGELO" in legal)
+        assertFalse("TR_MONDO" in legal)
+        assertFalse("TR_BEGATO" in legal)
+        assertFalse("TR_MATTO" in legal)
+        assertTrue("TR_10" in legal)
+        assertTrue("COPPE_7" in legal)
+    }
+
+    @Test
+    fun criccheAndCricconeDoubleProperly() {
+        val deck = TarocchinoDeck.createDeck().associateBy { it.id }
+        val hand = listOf(
+            // 4 Tarocchi = 36
+            deck["TR_ANGELO"]!!, deck["TR_MONDO"]!!, deck["TR_BEGATO"]!!, deck["TR_MATTO"]!!,
+            // 3 Re (natural) -> 4 Re with wildcard = 34
+            deck["DENARI_RE"]!!, deck["COPPE_RE"]!!, deck["SPADE_RE"]!!,
+            // 2 Regine + 2 wildcards -> 4 Regine = 28
+            deck["DENARI_REGINA"]!!, deck["COPPE_REGINA"]!!
+        )
+        val summary = TarocchinoRules.computeCombinations(hand)
+        assertTrue("Expected Criccone (3+ cricche)", summary.hasCriccone)
+        assertEquals(3, summary.criccaCount)
+        assertEquals(36 + 34 + 28, summary.criccheRaw)
+        assertEquals((36 + 34 + 28) * 2, summary.criccheTotal)
+    }
+
+    @Test
+    fun sequenzeGrandeAndTripleSequenceDoubleProperly() {
+        val deck = TarocchinoDeck.createDeck().associateBy { it.id }
+        val hand = listOf(
+            // Assi: 3 natural -> 10 pts
+            deck["DENARI_ASSO"]!!, deck["COPPE_ASSO"]!!, deck["SPADE_ASSO"]!!,
+            // Mori: 3 natural -> 10 pts
+            deck["TR_MORO_1"]!!, deck["TR_MORO_2"]!!, deck["TR_MORO_3"]!!,
+            // Grande: Angelo, Mondo, Sole, Luna, 16, 15 -> 6 cards = 25 pts
+            deck["TR_ANGELO"]!!, deck["TR_MONDO"]!!, deck["TR_SOLE"]!!, deck["TR_LUNA"]!!,
+            deck["TR_16"]!!, deck["TR_15"]!!
+        )
+        val summary = TarocchinoRules.computeCombinations(hand)
+        val seqKinds = summary.entries.filter { it.category == CombinationCategory.SEQUENZA }.map { it.kind }.toSet()
+        assertEquals(setOf("ASSI", "MORI", "GRANDE"), seqKinds)
+        assertTrue("Expected triple sequence doubling", summary.hasTripleSequence)
+        assertEquals(10 + 10 + 25, summary.sequenzeRaw)
+        assertEquals((10 + 10 + 25) * 2, summary.sequenzeTotal)
+    }
+
+    @Test
+    fun grandeWildcardModianoRuleWorks() {
+        val deck = TarocchinoDeck.createDeck().associateBy { it.id }
+        // Angelo + Mondo + (missing Sole, Luna) + 16 + 15 + Bégato + Matto:
+        // Cannot bridge BOTH missing unnumbered trumps to reach 16..5, so max length = 3 (Angelo + Mondo + 1 wc).
+        val twoMissingCore = listOf(
+            deck["TR_ANGELO"]!!, deck["TR_MONDO"]!!, deck["TR_16"]!!, deck["TR_15"]!!,
+            deck["TR_BEGATO"]!!, deck["TR_MATTO"]!!
+        )
+        val s1 = TarocchinoRules.computeCombinations(twoMissingCore)
+        val g1 = s1.entries.first { it.kind == "GRANDE" }
+        assertEquals(3, g1.count)
+
+        // Angelo + Mondo + Sole + (missing Luna) + 16 + 15 + Bégato (1 wc bridges Luna -> 6 cards!)
+        val oneMissingCore = listOf(
+            deck["TR_ANGELO"]!!, deck["TR_MONDO"]!!, deck["TR_SOLE"]!!, deck["TR_16"]!!,
+            deck["TR_15"]!!, deck["TR_BEGATO"]!!
+        )
+        val s2 = TarocchinoRules.computeCombinations(oneMissingCore)
+        val g2 = s2.entries.first { it.kind == "GRANDE" }
+        assertEquals(6, g2.count)
+    }
+
+    private fun simulateDeal(
+        dealNumber: Int,
+        dealer: PlayerSeat,
+        rng: Random,
+        difficultyForSeat: (PlayerSeat) -> BotDifficulty = { BotDifficulty.MEDIUM },
+        samples: Int = 12
+    ) = run {
+        val shuffled = TarocchinoDeck.createDeck().shuffled(rng)
+        val hands = PlayerSeat.entries.associateWith { mutableListOf<TarocchinoCard>() }.toMutableMap()
+        var idx = 0
+        repeat(15) {
+            PlayerSeat.entries.forEach { s -> hands[s]!!.add(shuffled[idx++]) }
+        }
+        hands[dealer]!!.add(shuffled[idx++])
+        hands[dealer]!!.add(shuffled[idx++])
+
+        val discards = TarocchinoAi.chooseDiscards(hands[dealer]!!, difficultyForSeat(dealer))
+        assertEquals(2, discards.size)
+        val discardIds = discards.map { it.id }.toSet()
+        hands[dealer]!!.removeAll { it.id in discardIds }
+
+        val noiPile = mutableListOf<TarocchinoCard>()
+        val loroPile = mutableListOf<TarocchinoCard>()
+        var mattoDebt: Team? = null
+        var noiWins = 0
+        var loroWins = 0
+        val seen = mutableSetOf<String>()
+        var leader = dealer.nextCounterClockwise()
+        var lastWinner = Team.NOI
+
+        fun settle() {
+            val d = mattoDebt ?: return
+            val debtor = if (d == Team.NOI) noiPile else loroPile
+            val creditor = if (d == Team.NOI) loroPile else noiPile
+            val i = debtor.indexOfFirst { !it.isSpecialHonor }
+            if (i >= 0) {
+                creditor += debtor.removeAt(i)
+                mattoDebt = null
+            }
+        }
+
+        for (trickNum in 1..15) {
+            val trick = mutableListOf<TrickPlay>()
+            var seat = leader
+            for (p in 0 until 4) {
+                val hand = hands[seat]!!
+                val legal = TarocchinoRules.getLegalMoves(hand, trick)
+                val decision = TarocchinoAi.chooseCard(
+                    seat = seat,
+                    hand = hand,
+                    currentTrick = trick,
+                    trickNumber = trickNum,
+                    random = rng,
+                    difficulty = difficultyForSeat(seat),
+                    seenCardIds = seen,
+                    remainingHandCounts = hands.mapValues { it.value.size },
+                    searchSamples = samples
+                )
+                assertTrue("Illegal move ${decision.card.id}", legal.any { it.id == decision.card.id })
+                hand.removeAll { it.id == decision.card.id }
+                trick += TrickPlay(seat, decision.card, p)
+                seen += decision.card.id
+                seat = seat.nextCounterClockwise()
+            }
+            val outcome = TarocchinoRules.determineTrickWinner(trick, trickNum)
+            trick.forEach { play ->
+                val team = if (play.card.isMatto) play.seat.team else outcome.winner.team
+                if (team == Team.NOI) noiPile += play.card else loroPile += play.card
+                if (play.card.isMatto && play.seat.team != outcome.winner.team) {
+                    mattoDebt = play.seat.team
+                }
+            }
+            settle()
+            if (outcome.winner.team == Team.NOI) noiWins++ else loroWins++
+            leader = outcome.winner
+            lastWinner = outcome.winner.team
+        }
+
+        val dealerTeam = dealer.team
+        val dealerMadeTrick = if (dealerTeam == Team.NOI) noiWins > 0 else loroWins > 0
+        val monteTeam = if (dealerMadeTrick) dealerTeam else if (dealerTeam == Team.NOI) Team.LORO else Team.NOI
+        if (monteTeam == Team.NOI) noiPile += discards else loroPile += discards
+        settle()
+
+        TarocchinoRules.computeDealScore(
+            dealNumber = dealNumber,
+            dealer = dealer,
+            dealerMadeTrick = dealerMadeTrick,
+            noiPile = noiPile,
+            loroPile = loroPile,
+            lastTrickWinner = lastWinner,
+            noiDeclaredSummary = CombinationSummary.EMPTY,
+            loroDeclaredSummary = CombinationSummary.EMPTY,
+            combinationsEnabled = true
+        )
+    }
+
+    @Test
+    fun quattroScartateFourDealsAlwaysKeepEvenCountsAndSumTo93() {
         val rng = Random(42)
         var dealer = PlayerSeat.SOUTH
         for (deal in 1..4) {
-            val shuffled = TarocchinoDeck.createDeck().shuffled(rng)
-            val hands = PlayerSeat.entries.associateWith { mutableListOf<com.example.game.TarocchinoCard>() }.toMutableMap()
-            var idx = 0
-            repeat(15) {
-                PlayerSeat.entries.forEach { s -> hands[s]!!.add(shuffled[idx++]) }
-            }
-            hands[dealer]!!.add(shuffled[idx++])
-            hands[dealer]!!.add(shuffled[idx++])
-
-            // Discard 2 legal cards
-            val discards = TarocchinoAi.chooseDiscards(hands[dealer]!!)
-            assertEquals(2, discards.size)
-            val discardIds = discards.map { it.id }.toSet()
-            hands[dealer]!!.removeAll { it.id in discardIds }
-
-            val noiPile = mutableListOf<com.example.game.TarocchinoCard>()
-            val loroPile = mutableListOf<com.example.game.TarocchinoCard>()
-            if (dealer.team == Team.NOI) noiPile += discards else loroPile += discards
-
-            var leader = dealer.nextCounterClockwise()
-            var lastWinner = Team.NOI
-
-            for (trickNum in 1..15) {
-                val trick = mutableListOf<TrickPlay>()
-                var seat = leader
-                for (p in 0 until 4) {
-                    val hand = hands[seat]!!
-                    val decision = TarocchinoAi.chooseCard(seat, hand, trick, trickNum, rng)
-                    hand.removeAll { it.id == decision.card.id }
-                    trick += TrickPlay(seat, decision.card, p)
-                    seat = seat.nextCounterClockwise()
-                }
-                val outcome = TarocchinoRules.determineTrickWinner(trick, trickNum)
-                trick.forEach { play ->
-                    val team = if (play.card.isMatto) play.seat.team else outcome.winner.team
-                    if (team == Team.NOI) noiPile += play.card else loroPile += play.card
-                }
-                leader = outcome.winner
-                lastWinner = outcome.winner.team
-            }
-
-            val score = TarocchinoRules.computeDealScore(deal, dealer, noiPile, loroPile, lastWinner, 0, 0)
-            assertNotNull(score)
+            val score = simulateDeal(deal, dealer, rng)
             assertEquals(62, score.noiCardCount + score.loroCardCount)
-            assertEquals(99, score.invariantSum)
-            assertTrue("Deal $deal failed 99-pt invariant", score.invariantValid)
+            assertEquals("NOI pile must stay even after Matto exchange", 0, score.noiCardCount % 2)
+            assertEquals("LORO pile must stay even after Matto exchange", 0, score.loroCardCount % 2)
+            assertEquals(93, score.invariantSum)
+            assertTrue("Deal $deal failed 93-pt official invariant", score.invariantValid)
+            assertEquals(0, score.noiRoundedTotal % 5)
+            assertEquals(0, score.loroRoundedTotal % 5)
             dealer = dealer.nextCounterClockwise()
         }
     }
 
     @Test
-    fun ottocentoReaches800WithValidInvariant() {
+    fun ottocentoReaches800WithOfficialRules() {
         val rng = Random(99)
         var dealer = PlayerSeat.SOUTH
         var noiTotal = 0
@@ -156,61 +314,36 @@ class CarteLungheRulesTest {
 
         while ((noiTotal < 800 && loroTotal < 800) || noiTotal == loroTotal) {
             dealCount++
-            val shuffled = TarocchinoDeck.createDeck().shuffled(rng)
-            val hands = PlayerSeat.entries.associateWith { mutableListOf<com.example.game.TarocchinoCard>() }.toMutableMap()
-            var idx = 0
-            repeat(15) {
-                PlayerSeat.entries.forEach { s -> hands[s]!!.add(shuffled[idx++]) }
-            }
-            hands[dealer]!!.add(shuffled[idx++])
-            hands[dealer]!!.add(shuffled[idx++])
-
-            val noiAcc = PlayerSeat.entries.filter { it.team == Team.NOI }
-                .flatMap { TarocchinoRules.computeAccusi(it, hands[it]!!) }
-                .sumOf { it.bonusPoints }
-            val loroAcc = PlayerSeat.entries.filter { it.team == Team.LORO }
-                .flatMap { TarocchinoRules.computeAccusi(it, hands[it]!!) }
-                .sumOf { it.bonusPoints }
-
-            val discards = TarocchinoAi.chooseDiscards(hands[dealer]!!)
-            val discardIds = discards.map { it.id }.toSet()
-            hands[dealer]!!.removeAll { it.id in discardIds }
-
-            val noiPile = mutableListOf<com.example.game.TarocchinoCard>()
-            val loroPile = mutableListOf<com.example.game.TarocchinoCard>()
-            if (dealer.team == Team.NOI) noiPile += discards else loroPile += discards
-
-            var leader = dealer.nextCounterClockwise()
-            var lastWinner = Team.NOI
-            for (trickNum in 1..15) {
-                val trick = mutableListOf<TrickPlay>()
-                var seat = leader
-                for (p in 0 until 4) {
-                    val hand = hands[seat]!!
-                    val decision = TarocchinoAi.chooseCard(seat, hand, trick, trickNum, rng)
-                    hand.removeAll { it.id == decision.card.id }
-                    trick += TrickPlay(seat, decision.card, p)
-                    seat = seat.nextCounterClockwise()
-                }
-                val outcome = TarocchinoRules.determineTrickWinner(trick, trickNum)
-                trick.forEach { play ->
-                    val team = if (play.card.isMatto) play.seat.team else outcome.winner.team
-                    if (team == Team.NOI) noiPile += play.card else loroPile += play.card
-                }
-                leader = outcome.winner
-                lastWinner = outcome.winner.team
-            }
-
-            val score = TarocchinoRules.computeDealScore(dealCount, dealer, noiPile, loroPile, lastWinner, noiAcc, loroAcc)
-            assertEquals(99, score.invariantSum)
+            val score = simulateDeal(dealCount, dealer, rng)
+            assertEquals(93, score.invariantSum)
             assertTrue("Ottocento deal $dealCount failed invariant", score.invariantValid)
-            noiTotal += score.noiGrandTotal
-            loroTotal += score.loroGrandTotal
+            noiTotal += score.noiRoundedTotal
+            loroTotal += score.loroRoundedTotal
             dealer = dealer.nextCounterClockwise()
-            assertTrue("Ottocento should finish in reasonable deals", dealCount <= 25)
+            assertTrue("Ottocento should finish in reasonable deals", dealCount <= 30)
         }
         assertTrue(noiTotal >= 800 || loroTotal >= 800)
         assertTrue(noiTotal != loroTotal)
+    }
+
+    @Test
+    fun hardBotPlaysLegalMovesAndSumsTo93() {
+        val score = simulateDeal(
+            dealNumber = 1,
+            dealer = PlayerSeat.SOUTH,
+            rng = Random(7),
+            difficultyForSeat = { seat ->
+                when (seat) {
+                    PlayerSeat.SOUTH, PlayerSeat.NORTH -> BotDifficulty.HARD
+                    PlayerSeat.EAST -> BotDifficulty.MEDIUM
+                    PlayerSeat.WEST -> BotDifficulty.EASY
+                }
+            },
+            samples = 12
+        )
+        assertEquals(62, score.noiCardCount + score.loroCardCount)
+        assertEquals(93, score.invariantSum)
+        assertTrue(score.invariantValid)
     }
 
     @Test
@@ -225,72 +358,8 @@ class CarteLungheRulesTest {
     }
 
     @Test
-    fun monteCarloHardBotPlaysLegalMovesAndSumsTo99() {
-        val deck = TarocchinoAi.cutDeck(TarocchinoAi.shuffleRealistically(TarocchinoDeck.createDeck()), 23)
-        val hands = PlayerSeat.entries.associateWith { mutableListOf<com.example.game.TarocchinoCard>() }.toMutableMap()
-        var idx = 0
-        repeat(15) {
-            PlayerSeat.entries.forEach { s -> hands[s]!!.add(deck[idx++]) }
-        }
-        val dealer = PlayerSeat.SOUTH
-        hands[dealer]!!.add(deck[idx++])
-        hands[dealer]!!.add(deck[idx++])
-
-        val discards = TarocchinoAi.chooseDiscards(hands[dealer]!!, BotDifficulty.HARD)
-        hands[dealer]!!.removeAll { c -> discards.any { it.id == c.id } }
-
-        val noiPile = mutableListOf<com.example.game.TarocchinoCard>()
-        val loroPile = mutableListOf<com.example.game.TarocchinoCard>()
-        noiPile += discards
-        val seen = mutableSetOf<String>()
-
-        var leader = dealer.nextCounterClockwise()
-        var lastWinner = Team.NOI
-        for (trickNum in 1..15) {
-            val trick = mutableListOf<TrickPlay>()
-            var seat = leader
-            for (p in 0 until 4) {
-                val hand = hands[seat]!!
-                val legal = TarocchinoRules.getLegalMoves(hand, trick)
-                val diff = when (seat) {
-                    PlayerSeat.SOUTH, PlayerSeat.NORTH -> BotDifficulty.HARD
-                    PlayerSeat.EAST -> BotDifficulty.MEDIUM
-                    PlayerSeat.WEST -> BotDifficulty.EASY
-                }
-                val decision = TarocchinoAi.chooseCard(
-                    seat = seat,
-                    hand = hand,
-                    currentTrick = trick,
-                    trickNumber = trickNum,
-                    difficulty = diff,
-                    seenCardIds = seen,
-                    remainingHandCounts = hands.mapValues { it.value.size },
-                    monteCarloSamples = 12
-                )
-                assertTrue("Bot chose illegal move ${decision.card.id}", legal.any { it.id == decision.card.id })
-                hand.removeAll { it.id == decision.card.id }
-                trick += TrickPlay(seat, decision.card, p)
-                seen += decision.card.id
-                seat = seat.nextCounterClockwise()
-            }
-            val outcome = TarocchinoRules.determineTrickWinner(trick, trickNum)
-            trick.forEach { play ->
-                val team = if (play.card.isMatto) play.seat.team else outcome.winner.team
-                if (team == Team.NOI) noiPile += play.card else loroPile += play.card
-            }
-            leader = outcome.winner
-            lastWinner = outcome.winner.team
-        }
-
-        val score = TarocchinoRules.computeDealScore(1, dealer, noiPile, loroPile, lastWinner, 0, 0)
-        assertEquals(62, score.noiCardCount + score.loroCardCount)
-        assertEquals(99, score.invariantSum)
-        assertTrue(score.invariantValid)
-    }
-
-    @Test
     fun mixedDifficultyResolvesPerSeatBotLevel() {
-        val state = com.example.game.GameUiState(
+        val state = GameUiState(
             difficulty = BotDifficulty.MIXED,
             seatDifficulties = mapOf(
                 PlayerSeat.NORTH to BotDifficulty.HARD,
@@ -316,7 +385,7 @@ class CarteLungheRulesTest {
     }
 
     @Test
-    fun hardBotRespectsVoidSuitsAndLogsVoidCount() {
+    fun hardBotRespectsVoidSuitsAndTracksVoidCount() {
         val deck = TarocchinoDeck.createDeck().associateBy { it.id }
         val hand = listOf(
             deck["DENARI_RE"]!!, deck["DENARI_6"]!!, deck["COPPE_7"]!!,
@@ -339,9 +408,16 @@ class CarteLungheRulesTest {
                 PlayerSeat.EAST to 4, PlayerSeat.WEST to 5
             ),
             voidSuits = voids,
-            monteCarloSamples = 32
+            searchSamples = 32
         )
         assertEquals(Suit.DENARI, decision.card.suit)
-        assertTrue("Expected void count tag in MC note: ${decision.note}", decision.note.contains("v=3"))
+        assertTrue("Expected void count tag in note: ${decision.note}", decision.note.contains("v=3"))
+    }
+
+    @Test
+    fun bothModesDefaultToOfficialRulesEnabled() {
+        val state = GameUiState(gameMode = GameMode.QUATTRO_SCARTATE)
+        assertTrue(state.accusiEnabled)
+        assertEquals(CardStyle.BOLOGNESE_MAMLUK, state.cardStyle)
     }
 }

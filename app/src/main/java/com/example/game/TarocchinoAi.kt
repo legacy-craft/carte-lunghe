@@ -12,7 +12,7 @@ data class AiDecision(
 
 object TarocchinoAi {
 
-    const val DEFAULT_MONTE_CARLO_SAMPLES = 72
+    const val DEFAULT_SEARCH_SAMPLES = 72
     private val secureRandom = SecureRandom()
 
     /**
@@ -31,7 +31,7 @@ object TarocchinoAi {
     }
 
     /**
-     * Short SHA-256 audit fingerprint of the shuffled/cut deck order, matching Oh! Well CryptoDeck.
+     * Short SHA-256 audit fingerprint of the shuffled/cut deck order.
      */
     fun auditFingerprint(deck: List<TarocchinoCard>): String {
         val raw = deck.joinToString(",") { it.id }
@@ -49,7 +49,20 @@ object TarocchinoAi {
     }
 
     /**
-     * Chooses 2 legal cards to discard for the scartata.
+     * Decides whether an AI player announces their pre-trick-1 hand combinations.
+     */
+    fun shouldDeclareHand(summary: CombinationSummary, difficulty: BotDifficulty, random: Random = Random.Default): Boolean {
+        if (summary.totalPoints <= 0) return false
+        return when (difficulty) {
+            BotDifficulty.EASY -> random.nextFloat() < 0.72f
+            BotDifficulty.MEDIUM, BotDifficulty.HARD, BotDifficulty.MIXED -> true
+        }
+    }
+
+    /**
+     * Chooses 2 legal cards to discard for the dealer's "monte" ("scartata").
+     * Even though official rules only forbid discarding the 4 Re and 4 Tarocchi,
+     * smart bots strongly avoid discarding Trionfi as well.
      */
     fun chooseDiscards(
         dealerHand: List<TarocchinoCard>,
@@ -59,11 +72,12 @@ object TarocchinoAi {
         val suitCounts = dealerHand.groupBy { it.suit }.mapValues { it.value.size }
         repeat(2) {
             val legal = TarocchinoRules.getLegalDiscards(dealerHand, chosen)
-            val pick = if (difficulty == BotDifficulty.EASY && secureRandom.nextFloat() < 0.45f) {
+            val pick = if (difficulty == BotDifficulty.EASY && secureRandom.nextFloat() < 0.40f) {
                 legal[secureRandom.nextInt(legal.size)]
             } else {
                 legal.minWithOrNull(
-                    compareBy<TarocchinoCard> { it.pointValue }
+                    compareBy<TarocchinoCard> { if (it.suit == Suit.TRIONFI) 1 else 0 }
+                        .thenBy { it.honorValue }
                         .thenBy { if (it.courtRank != null && it.courtRank != CourtRank.NUM) 1 else 0 }
                         .thenBy { suitCounts[it.suit] ?: 10 }
                         .thenBy { it.trickRank }
@@ -75,7 +89,7 @@ object TarocchinoAi {
     }
 
     /**
-     * Entry point supporting Easy, Medium (heuristic), and Hard (Monte Carlo PIMC rollouts).
+     * Entry point supporting Easy, Medium (heuristic), and Hard (lookahead sampling rollouts).
      */
     fun chooseCard(
         seat: PlayerSeat,
@@ -87,7 +101,7 @@ object TarocchinoAi {
         seenCardIds: Set<String> = emptySet(),
         remainingHandCounts: Map<PlayerSeat, Int> = emptyMap(),
         voidSuits: Map<PlayerSeat, Set<Suit>> = emptyMap(),
-        monteCarloSamples: Int = DEFAULT_MONTE_CARLO_SAMPLES
+        searchSamples: Int = DEFAULT_SEARCH_SAMPLES
     ): AiDecision {
         val legal = TarocchinoRules.getLegalMoves(hand, currentTrick)
         if (legal.size == 1) {
@@ -99,7 +113,7 @@ object TarocchinoAi {
         return when (difficulty) {
             BotDifficulty.EASY -> chooseEasy(seat, hand, legal, currentTrick, trickNumber, seenCardIds, random)
             BotDifficulty.MEDIUM, BotDifficulty.MIXED -> chooseHeuristic(seat, hand, legal, currentTrick, trickNumber, seenCardIds, random)
-            BotDifficulty.HARD -> chooseMonteCarlo(
+            BotDifficulty.HARD -> chooseHardLookahead(
                 seat = seat,
                 hand = hand,
                 legal = legal,
@@ -108,7 +122,7 @@ object TarocchinoAi {
                 seenCardIds = seenCardIds,
                 remainingHandCounts = remainingHandCounts,
                 voidSuits = voidSuits,
-                samples = monteCarloSamples,
+                samples = searchSamples,
                 random = random
             )
         }
@@ -123,7 +137,6 @@ object TarocchinoAi {
         seenCardIds: Set<String>,
         random: Random
     ): AiDecision {
-        // 55% casual random pick, 45% heuristic so Easy still feels human, not broken
         if (random.nextFloat() < 0.55f) {
             val pick = legal[random.nextInt(legal.size)]
             val phrase = when {
@@ -137,12 +150,11 @@ object TarocchinoAi {
     }
 
     /**
-     * Hard difficulty: Perfect-Information Monte Carlo (PIMC) sampling.
-     * Determinizes unseen cards consistently with cards already played and each opponent's hand count,
-     * simulates full/truncated trick rollouts to evaluate expected team point differential,
-     * and picks the candidate maximizing expected score.
+     * Hard difficulty: lookahead sampling across determinized hands respecting known void suits
+     * and evaluating expected team differential in authentic pair-counting half-points
+     * (including Matto 1-cartaccia exchange).
      */
-    private fun chooseMonteCarlo(
+    private fun chooseHardLookahead(
         seat: PlayerSeat,
         hand: List<TarocchinoCard>,
         legal: List<TarocchinoCard>,
@@ -172,7 +184,7 @@ object TarocchinoAi {
                     c.isMatto -> 2
                     c.courtRank == CourtRank.RE -> 4
                     c.suit == Suit.TRIONFI && c.trickRank in 3..8 -> 3
-                    c.pointValue == 0 -> 3
+                    !c.isSpecialHonor -> 3
                     else -> 1
                 }
             }.take(12)
@@ -184,7 +196,6 @@ object TarocchinoAi {
         }
         val rolloutHorizon = (15 - trickNumber + 1).coerceAtMost(5)
 
-        // Pre-sample determinized worlds once for CRN variance reduction (matching Oh! Well BotAI)
         val worlds = ArrayList<Map<PlayerSeat, MutableList<TarocchinoCard>>>(effectiveSamples)
         repeat(effectiveSamples) {
             worlds.add(
@@ -206,7 +217,7 @@ object TarocchinoAi {
                 branchHands[seat] = hand.filterNot { it.id == cand.id }.toMutableList()
                 otherSeats.forEach { o -> branchHands[o] = world[o]!!.toMutableList() }
 
-                val netPts = simulateRollout(
+                val netHalfPts = simulateRollout(
                     rootTeam = seat.team,
                     firstCardSeat = seat,
                     firstCard = cand,
@@ -216,7 +227,7 @@ object TarocchinoAi {
                     maxTricks = rolloutHorizon,
                     random = random
                 )
-                scores[cIdx] += netPts
+                scores[cIdx] += netHalfPts
             }
         }
 
@@ -225,15 +236,15 @@ object TarocchinoAi {
             if (scores[i] > scores[bestIdx]) bestIdx = i
         }
         val bestCard = candidates[bestIdx]
-        val avgDelta = scores[bestIdx] / effectiveSamples.toDouble()
+        val avgDeltaPts = (scores[bestIdx] / effectiveSamples.toDouble()) / 2.0
         val voidCount = otherSeats.sumOf { voidSuits[it]?.size ?: 0 }
         val phrase = when {
             bestCard.isMatto -> OsteriaPhraseKey.COPRIRSI_MATTO
             bestCard.trionfoKind == TrionfoKind.BEGATO -> OsteriaPhraseKey.SALVARE_BEGATO
             currentTrick.isNotEmpty() &&
                 TarocchinoRules.getLedSuit(currentTrick) != Suit.TRIONFI &&
-                bestCard.suit == Suit.TRIONFI && avgDelta >= 3.0 -> OsteriaPhraseKey.SOCCIA
-            avgDelta >= 5.0 && random.nextFloat() < 0.45f -> OsteriaPhraseKey.POLLEG
+                bestCard.suit == Suit.TRIONFI && avgDeltaPts >= 3.0 -> OsteriaPhraseKey.SOCCIA
+            avgDeltaPts >= 5.0 && random.nextFloat() < 0.45f -> OsteriaPhraseKey.POLLEG
             currentTrick.isEmpty() && bestCard.suit == Suit.TRIONFI && bestCard.trickRank <= 6 && random.nextFloat() < 0.45f ->
                 OsteriaPhraseKey.STRISCIAR_TRIONFI
             else -> null
@@ -242,14 +253,13 @@ object TarocchinoAi {
         val voidTag = if (voidCount > 0) " v=$voidCount" else ""
         return AiDecision(
             card = bestCard,
-            note = "MC(${effectiveSamples}x$voidTag) EV=%+.1f".format(avgDelta),
+            note = "H(${effectiveSamples}x$voidTag) EV=%+.1f".format(avgDeltaPts),
             osteriaPhrase = phrase
         )
     }
 
     /**
-     * Unbiased random determinization respecting known void suits (adapted from Oh! Well BotAI).
-     * Avoids seat-order bias by choosing randomly among valid non-void seats for each card.
+     * Unbiased random determinization respecting known void suits.
      */
     private fun determinizeHands(
         otherSeats: List<PlayerSeat>,
@@ -263,7 +273,6 @@ object TarocchinoAi {
         val deck = unseenPool.shuffled(random)
         val leftovers = mutableListOf<TarocchinoCard>()
 
-        // First pass: assign randomly among seats that still need cards AND are not void in card.suit
         for (card in deck) {
             val validSeats = if (card.isMatto) {
                 otherSeats.filter { (needed[it] ?: 0) > 0 }
@@ -280,7 +289,6 @@ object TarocchinoAi {
                 leftovers.add(card)
             }
         }
-        // Fallback fill randomly among any seats still needing cards
         for (card in leftovers) {
             val openSeats = otherSeats.filter { (needed[it] ?: 0) > 0 }
             if (openSeats.isEmpty()) break
@@ -291,6 +299,10 @@ object TarocchinoAi {
         return result
     }
 
+    /**
+     * Returns net differential in authentic half-points (2 * pts).
+     * Models the official Matto 1-cartaccia exchange whenever Matto falls on an opponent's trick.
+     */
     private fun simulateRollout(
         rootTeam: Team,
         firstCardSeat: PlayerSeat,
@@ -301,7 +313,7 @@ object TarocchinoAi {
         maxTricks: Int,
         random: Random
     ): Double {
-        var delta = 0.0
+        var deltaHalf = 0.0
         var trick = currentTrick.toMutableList()
         trick += TrickPlay(firstCardSeat, firstCard, trick.size)
         var trickNum = startTrickNumber
@@ -322,17 +334,23 @@ object TarocchinoAi {
             val outcome = TarocchinoRules.determineTrickWinner(trick, trickNum)
             for (play in trick) {
                 val ownerTeam = if (play.card.isMatto) play.seat.team else outcome.winner.team
-                delta += if (ownerTeam == rootTeam) play.card.pointValue else -play.card.pointValue
+                val w = play.card.halfPointWeight
+                deltaHalf += if (ownerTeam == rootTeam) w else -w
+                // Official Scambio del Matto: owner owes 1 cartaccia (1 half-pt) to opposing winner
+                if (play.card.isMatto && play.seat.team != outcome.winner.team) {
+                    deltaHalf += if (outcome.winner.team == rootTeam) 2.0 else -2.0
+                }
             }
             if (trickNum == 15) {
-                delta += if (outcome.winner.team == rootTeam) TarocchinoDeck.LAST_TRICK_BONUS else -TarocchinoDeck.LAST_TRICK_BONUS
+                val bonusHalf = TarocchinoDeck.LAST_TRICK_BONUS * 2
+                deltaHalf += if (outcome.winner.team == rootTeam) bonusHalf else -bonusHalf
             }
             nextSeat = outcome.winner
             trick = mutableListOf()
             trickNum++
             tricksSimulated++
         }
-        return delta
+        return deltaHalf
     }
 
     private fun fastRolloutPolicy(
@@ -349,26 +367,26 @@ object TarocchinoAi {
         if (led == null) {
             return pool.minWithOrNull(
                 compareBy<TarocchinoCard> { if (it.suit == Suit.TRIONFI) 1 else 0 }
-                    .thenBy { it.pointValue }
+                    .thenBy { it.honorValue }
                     .thenBy { it.trickRank }
             ) ?: pool.first()
         }
         val curWinner = TarocchinoRules.determineTrickWinner(trick, trickNum).winner
         val matto = legal.firstOrNull { it.isMatto }
-        val pts = trick.sumOf { it.card.pointValue }
+        val honorPts = trick.sumOf { it.card.honorValue }
         if (curWinner.team == seat.team) {
             val begato = pool.firstOrNull { it.trionfoKind == TrionfoKind.BEGATO }
             if (begato != null && trick.size >= 2) return begato
-            return pool.minBy { it.pointValue * 2 + if (it.suit == Suit.TRIONFI) 5 else 0 }
+            return pool.minBy { it.honorValue * 2 + if (it.suit == Suit.TRIONFI) 5 else 0 }
         }
-        if (matto != null && pts >= 4) return matto
+        if (matto != null && honorPts >= 4) return matto
         val winners = pool.filter { c ->
             TarocchinoRules.determineTrickWinner(trick + TrickPlay(seat, c, trick.size), trickNum).winner == seat
         }
-        if (winners.isNotEmpty() && (pts >= 2 || random.nextFloat() < 0.45f)) {
+        if (winners.isNotEmpty() && (honorPts >= 2 || random.nextFloat() < 0.45f)) {
             return winners.minBy { if (it.suit == Suit.TRIONFI) it.trickRank + 20 else it.trickRank }
         }
-        return pool.minBy { it.pointValue * 3 + if (it.suit == Suit.TRIONFI) 10 else 0 }
+        return pool.minBy { it.honorValue * 3 + if (it.suit == Suit.TRIONFI) 10 else 0 }
     }
 
     /**
@@ -387,7 +405,6 @@ object TarocchinoAi {
         val nonMattoLegal = legal.filter { !it.isMatto }
         val matto = legal.firstOrNull { it.isMatto }
 
-        // Count trumps (excluding Matto) potentially still out in other hands
         val myTrumps = hand.count { it.suit == Suit.TRIONFI && !it.isMatto }
         val seenTrumps = seenCardIds.count { it.startsWith("TR_") && it != "TR_MATTO" }
         val remainingOtherTrumps = (21 - myTrumps - seenTrumps).coerceAtLeast(0)
@@ -395,11 +412,10 @@ object TarocchinoAi {
         if (ledSuit == null) {
             val candidates = if (nonMattoLegal.isNotEmpty()) nonMattoLegal else legal
 
-            // Cash high side Kings/Queens aggressively when no opposing Trionfi remain
             if (remainingOtherTrumps == 0) {
                 val sideCourts = candidates.filter { it.suit != Suit.TRIONFI && it.courtRank == CourtRank.RE }
                 if (sideCourts.isNotEmpty()) {
-                    return AiDecision(sideCourts.first(), "cashing safe King (no Trionfi left)")
+                    return AiDecision(sideCourts.first(), "cashing safe King")
                 }
             }
 
@@ -414,7 +430,7 @@ object TarocchinoAi {
             }
 
             val lowTrumps = candidates.filter {
-                it.suit == Suit.TRIONFI && it.trickRank in 3..7 && it.pointValue == 0
+                it.suit == Suit.TRIONFI && it.trickRank in 3..7 && !it.isSpecialHonor
             }
             if (lowTrumps.isNotEmpty() && trickNumber in 3..10 && random.nextFloat() < 0.35f) {
                 return AiDecision(
@@ -428,7 +444,7 @@ object TarocchinoAi {
             val pool = if (safe.isNotEmpty()) safe else candidates
             val pick = pool.minWithOrNull(
                 compareBy<TarocchinoCard> { if (it.suit == Suit.TRIONFI) 1 else 0 }
-                    .thenBy { it.pointValue }
+                    .thenBy { it.honorValue }
                     .thenBy { it.trickRank }
             ) ?: pool.first()
 
@@ -443,10 +459,10 @@ object TarocchinoAi {
 
         val currentOutcome = TarocchinoRules.determineTrickWinner(currentTrick, trickNumber)
         val partnerWinning = currentOutcome.winner.team == seat.team
-        val trickPoints = currentTrick.sumOf { it.card.pointValue }
+        val trickHonorPoints = currentTrick.sumOf { it.card.honorValue }
         val trickContainsMoro = currentTrick.any { it.card.isMoro }
 
-        if (matto != null && !partnerWinning && (trickPoints >= 4 || currentTrick.size == 3 && trickNumber >= 10)) {
+        if (matto != null && !partnerWinning && (trickHonorPoints >= 4 || currentTrick.size == 3 && trickNumber >= 10)) {
             return AiDecision(matto, "covering Matto safely", OsteriaPhraseKey.COPRIRSI_MATTO)
         }
 
@@ -459,10 +475,10 @@ object TarocchinoAi {
 
         if (partnerWinning) {
             val dumpableHigh = candidates.filter {
-                it.suit != Suit.TRIONFI && it.courtRank != CourtRank.RE && it.pointValue in 1..4
+                it.suit != Suit.TRIONFI && it.courtRank != CourtRank.RE && it.honorValue in 2..4
             }
             if (currentTrick.size == 3 && dumpableHigh.isNotEmpty()) {
-                val pick = dumpableHigh.maxBy { it.pointValue }
+                val pick = dumpableHigh.maxBy { it.honorValue }
                 return AiDecision(
                     pick,
                     "feeding points to partner",
@@ -471,7 +487,7 @@ object TarocchinoAi {
             }
             val pick = candidates.minWithOrNull(
                 compareBy<TarocchinoCard> { if (it.isTarocco) 2 else if (it.suit == Suit.TRIONFI) 1 else 0 }
-                    .thenBy { it.pointValue }
+                    .thenBy { it.honorValue }
                     .thenBy { it.trickRank }
             ) ?: candidates.first()
             return AiDecision(pick, "partner winning, ducking low")
@@ -484,20 +500,20 @@ object TarocchinoAi {
 
         if (winningCards.isNotEmpty()) {
             val isTrumpCut = ledSuit != Suit.TRIONFI && winningCards.any { it.suit == Suit.TRIONFI }
-            if (trickPoints >= 2 || currentTrick.size == 3 || trickNumber >= 12 || random.nextFloat() < 0.55f) {
+            if (trickHonorPoints >= 2 || currentTrick.size == 3 || trickNumber >= 12 || random.nextFloat() < 0.55f) {
                 val pick = winningCards.minWithOrNull(
                     compareBy<TarocchinoCard> { if (it.isTarocco && it.trionfoKind == TrionfoKind.BEGATO) 5 else 0 }
                         .thenBy { if (it.suit == Suit.TRIONFI) it.trickRank else it.trickRank - 20 }
                 ) ?: winningCards.first()
                 val phrase = when {
-                    isTrumpCut && trickPoints >= 3 -> OsteriaPhraseKey.SOCCIA
-                    trickPoints >= 5 && random.nextFloat() < 0.5f -> OsteriaPhraseKey.POLLEG
+                    isTrumpCut && trickHonorPoints >= 3 -> OsteriaPhraseKey.SOCCIA
+                    trickHonorPoints >= 5 && random.nextFloat() < 0.5f -> OsteriaPhraseKey.POLLEG
                     trickContainsMoro && pick.suit == Suit.TRIONFI && random.nextFloat() < 0.4f -> OsteriaPhraseKey.ROMPERE_CRICCONE
                     else -> null
                 }
                 return AiDecision(
                     pick,
-                    if (isTrumpCut) "trumping to capture ($trickPoints pts)" else "overtaking winning card",
+                    if (isTrumpCut) "trumping to capture" else "overtaking winning card",
                     phrase
                 )
             }
@@ -506,12 +522,12 @@ object TarocchinoAi {
         val safeDiscard = candidates.filter { it.trionfoKind != TrionfoKind.BEGATO && !it.isTarocco }
         val pool = if (safeDiscard.isNotEmpty()) safeDiscard else candidates
         val pick = pool.minWithOrNull(
-            compareBy<TarocchinoCard> { it.pointValue }
+            compareBy<TarocchinoCard> { it.honorValue }
                 .thenBy { if (it.suit == Suit.TRIONFI) 1 else 0 }
                 .thenBy { it.trickRank }
         ) ?: pool.first()
 
-        if (matto != null && pick.pointValue >= 4) {
+        if (matto != null && pick.honorValue >= 4) {
             return AiDecision(matto, "saving points via Matto", OsteriaPhraseKey.COPRIRSI_MATTO)
         }
 
