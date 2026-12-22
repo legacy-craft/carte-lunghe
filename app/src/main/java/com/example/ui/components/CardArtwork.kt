@@ -388,8 +388,8 @@ fun CardEmblemCanvas(
                 )
                 drawCourtBanner(card.courtRank!!, cx, cy - size.height * 0.36f, minD * 0.24f, accent)
             }
-            val scale = if (isCourt) 0.80f else 1.0f
-            val oy = cy + if (isCourt) size.height * 0.04f else 0f
+            val scale = 0.80f
+            val oy = if (isCourt) cy + size.height * 0.04f else cy
             if (cardStyle == CardStyle.FRENCH_PLUS) {
                 val fr = minOf(size.width * 0.40f, size.height * 0.32f) * scale
                 when (card.suit) {
