@@ -22,8 +22,8 @@ enum class TrionfoKind {
 }
 
 enum class CardStyle {
-    BOLOGNESE_MAMLUK, // Stylized Mamluk/Topkapi-inspired suits + smooth straight batons
-    FRENCH_PLUS       // Classic French suits (♥♦♠♣) + bold Tarot-style Trionfi (auto on Easy)
+    BOLOGNESE_MAMLUK, // Traditional Bolognese emblems with smooth straight batons
+    FRENCH_PLUS       // Classic French suits (♥♦♠♣) + bold Tarot-style Trionfi
 }
 
 enum class GameLanguage(val code: String, val label: String) {
@@ -215,22 +215,6 @@ object TarocchinoDeck {
         return cards
     }
 }
-
-enum class OsteriaPhraseKey {
-    SOCCIA,
-    VEZ,
-    POLLEG,
-    COPRIRSI_MATTO,
-    SALVARE_BEGATO,
-    STRISCIAR_TRIONFI,
-    ROMPERE_CRICCONE
-}
-
-data class SpeechBubble(
-    val seat: PlayerSeat,
-    val phraseKey: OsteriaPhraseKey,
-    val timestampMs: Long = System.currentTimeMillis()
-)
 
 data class TrickPlay(
     val seat: PlayerSeat,

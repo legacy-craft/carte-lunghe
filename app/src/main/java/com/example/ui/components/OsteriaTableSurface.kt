@@ -19,12 +19,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.game.LocalizedPhrase
 import com.example.ui.theme.BrassDark
 import com.example.ui.theme.BrassGold
 import com.example.ui.theme.ChestnutHighlight
@@ -222,43 +219,6 @@ fun ParchmentSlip(
             fontSize = 12.sp,
             lineHeight = 13.sp,
             maxLines = 1
-        )
-    }
-}
-
-/**
- * Brief "Sapore d'osteria" speech bubble in Bolognese/Italian with tiny localized subtitle.
- */
-@Composable
-fun OsteriaSpeechBubble(
-    phrase: LocalizedPhrase,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(8.dp)
-    Column(
-        modifier = modifier
-            .shadow(5.dp, shape)
-            .background(IvoryStock, shape)
-            .border(1.4.dp, BrassDark, shape)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "«${phrase.bolognese}»",
-            color = SepiaInk,
-            fontFamily = DisplaySerif,
-            fontWeight = FontWeight.Bold,
-            fontStyle = FontStyle.Italic,
-            fontSize = 13.sp,
-            lineHeight = 14.sp,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = phrase.subtitle,
-            color = SepiaMuted,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
-            textAlign = TextAlign.Center
         )
     }
 }

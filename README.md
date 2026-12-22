@@ -23,7 +23,7 @@ Both modes follow the **exact same official Bolognese rules and scoring** (pair-
   - Printed numerals appear **only** on Trionfi `5–16`.
 - **Two Vector Card Styles (0 KB extra assets)**:
   - **Mamluk / Bolognese**: Stylized Topkapi-inspired emblems with **long, straight, smooth ceremonial batons (*Bastoni lisci*)**, curved scimitar *Spade*, gilded chalice *Coppe*, and dinar medallion *Denari*.
-  - **French+**: Classic French suits (`♥ ♦ ♠ ♣`) with bold color-coded French-Tarot-style bottom name banners. Activated automatically on **Easy** difficulty, and switchable anytime during play via the top-right toggle.
+  - **French+**: Classic French suits (`♥ ♦ ♠ ♣`) with bold color-coded French-Tarot-style bottom name banners. Switchable anytime during play via the top-right toggle regardless of difficulty.
   - Designed for **smartphone landscape `2:1` cards** with always-visible left-aligned stacked corner indices and mini suit emblems.
 - **Official Rules & Scoring**:
   - **Pair counting (`87 + 6 = 93`)**: 20 special honors (`Angelo/Mondo/Bégato/Matto/4 Re = 5`, `Regine = 4`, `Cavalli = 3`, `Fanti = 2`) paired with *cartacce* + 22 remaining *cartacce* (`11 pts`) = **`87` pts** + **`+6`** last trick = **`93` pts**, rounded to the nearest `5`.
@@ -31,12 +31,12 @@ Both modes follow the **exact same official Bolognese rules and scoring** (pair-
   - **Dealer's *monte*** (*scartata*): Protects the 4 *Re* and 4 *Tarocchi*; awarded to the dealer's team only if they win at least 1 trick (*cappotto* hands it to opponents).
   - **Cricche, Criccone & Sequenze**: Hand declarations before trick 1 and captured trick combinations (*Cricche* `18/36, 17/34, 14/28, 13/26, 12/24`, doubled with 3+; *Sequenze* `10` for 3, `+5` each extra, doubled with 3+), with *Bégato* and *Matto* as wildcards.
 - **Multi-Level Bot AI**:
-  - **Easy**: Casual play (auto-selects French+ card style).
+  - **Easy**: Casual play.
   - **Medium**: Partner-aware strategy with remaining-trump counting.
   - **Hard**: Lookahead simulation respecting known void suits and real pair-counting weights.
   - **Mixed**: Randomized distinct difficulty assigned to each AI seat every match.
-- **Realistic Dealing & On-Demand Auto Move**: `SecureRandom` Fisher-Yates shuffle, interactive player deck cut, animated counter-clockwise dealing with **Skip**, selectable table pace (*Calm / Osteria / Fast*), and an on-demand **Auto Move** button during your turn.
-- **Osteria Atmosphere & Offline Audio**: Procedural walnut wood table, synthesized PCM audio with mute toggle, toggleable ***Sapore d'osteria*** Bolognese speech bubbles with subtitles, full **EN / FR / IT** interface, and a 62-card **Card Atlas** inside the Rules & History modal.
+- **Realistic Dealing & On-Demand Auto Move**: `SecureRandom` Fisher-Yates shuffle, interactive player deck cut, animated counter-clockwise dealing in traditional **packets of 5** with **Skip**, selectable table pace (*Calm / Osteria / Fast*), and an on-demand **Auto Move** button during your turn.
+- **Clean Osteria Atmosphere & Offline Audio**: Procedural walnut wood table, synthesized PCM audio with mute toggle, full **EN / FR / IT** interface, and a 62-card **Card Atlas** + official **Accademia del Tarocchino Bolognese** link inside the Rules & History modal.
 - **Secret Table Peek**: Tap the top-left card emblem **5 times** to inspect all seats' hands, assigned bot difficulties, and the deck's **SHA-256** audit fingerprint.
 
 ## Historical Notes

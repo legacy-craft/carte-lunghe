@@ -29,7 +29,6 @@ data class GameUiState(
     val showExitConfirm: Boolean = false,
     val showEasterEggModal: Boolean = false,
     val language: GameLanguage = GameLanguage.IT,
-    val tavernFlavorOn: Boolean = true,
     val isMuted: Boolean = false,
     val accusiEnabled: Boolean = true, // Official rules ON by default for BOTH Quattro Scartate & Ottocento
     val showInfoModal: Boolean = false,
@@ -63,7 +62,6 @@ data class GameUiState(
     val loroMatchPoints: Int = 0,
     val dealHistory: List<DealScoreBreakdown> = emptyList(),
     val latestDealBreakdown: DealScoreBreakdown? = null,
-    val speechBubble: SpeechBubble? = null,
     val seenCardIds: Set<String> = emptySet(),
     val voidSuits: Map<PlayerSeat, Set<Suit>> = PlayerSeat.entries.associateWith { emptySet() },
     val aiThinking: Boolean = false
@@ -124,7 +122,6 @@ class CarteLungheViewModel : ViewModel() {
     private val rng = SecureRandom()
     private val audio = OsteriaAudioEngine()
     private var aiLoopJob: Job? = null
-    private var bubbleJob: Job? = null
     private var pendingDeck: List<TarocchinoCard> = emptyList()
     private var easterTapCount = 0
     private var lastEasterTapMs = 0L
@@ -144,15 +141,8 @@ class CarteLungheViewModel : ViewModel() {
 
     fun setDifficulty(difficulty: BotDifficulty) {
         _uiState.update { state ->
-            // Automatically activate French+ card style when choosing Easy difficulty
-            val nextStyle = if (difficulty == BotDifficulty.EASY) {
-                CardStyle.FRENCH_PLUS
-            } else {
-                state.cardStyle
-            }
             state.copy(
                 difficulty = difficulty,
-                cardStyle = nextStyle,
                 seatDifficulties = assignSeatDifficulties(difficulty)
             )
         }
@@ -175,16 +165,6 @@ class CarteLungheViewModel : ViewModel() {
 
     fun setGameSpeed(speed: GameSpeed) {
         _uiState.update { it.copy(gameSpeed = speed) }
-    }
-
-    fun toggleTavernFlavor() {
-        _uiState.update { state ->
-            val next = !state.tavernFlavorOn
-            state.copy(
-                tavernFlavorOn = next,
-                speechBubble = if (!next) null else state.speechBubble
-            )
-        }
     }
 
     fun toggleMute() {
@@ -259,11 +239,9 @@ class CarteLungheViewModel : ViewModel() {
         aiLoopJob?.cancel()
         val seatDiffs = assignSeatDifficulties(difficulty)
         _uiState.update { state ->
-            val nextStyle = if (difficulty == BotDifficulty.EASY) CardStyle.FRENCH_PLUS else state.cardStyle
             state.copy(
                 gameMode = mode,
                 difficulty = difficulty,
-                cardStyle = nextStyle,
                 seatDifficulties = seatDiffs,
                 showModePicker = showPicker,
                 showEasterEggModal = false,
@@ -274,7 +252,6 @@ class CarteLungheViewModel : ViewModel() {
                 loroMatchPoints = 0,
                 dealHistory = emptyList(),
                 latestDealBreakdown = null,
-                speechBubble = null,
                 accusiEnabled = true, // Both Quattro Scartate and Ottocento follow official rules
                 aiThinking = false
             )
@@ -346,8 +323,7 @@ class CarteLungheViewModel : ViewModel() {
                         }
                         playCardInternal(
                             seat = PlayerSeat.SOUTH,
-                            card = decision.card,
-                            phraseKey = decision.osteriaPhrase
+                            card = decision.card
                         )
                     }
                 }
@@ -643,15 +619,9 @@ class CarteLungheViewModel : ViewModel() {
                     val hand = s.hands[PlayerSeat.SOUTH].orEmpty()
                     val legal = TarocchinoRules.getLegalMoves(hand, s.currentTrick)
                     if (legal.any { it.id == card.id }) {
-                        val phrase = when {
-                            card.isMatto -> OsteriaPhraseKey.COPRIRSI_MATTO
-                            card.trionfoKind == TrionfoKind.BEGATO -> OsteriaPhraseKey.SALVARE_BEGATO
-                            else -> null
-                        }
                         playCardInternal(
                             seat = PlayerSeat.SOUTH,
-                            card = card,
-                            phraseKey = phrase
+                            card = card
                         )
                     }
                 }
@@ -662,8 +632,7 @@ class CarteLungheViewModel : ViewModel() {
 
     private fun playCardInternal(
         seat: PlayerSeat,
-        card: TarocchinoCard,
-        phraseKey: OsteriaPhraseKey?
+        card: TarocchinoCard
     ) {
         val s = _uiState.value
         val hand = s.hands[seat].orEmpty().filterNot { it.id == card.id }
@@ -679,9 +648,6 @@ class CarteLungheViewModel : ViewModel() {
             s.voidSuits
         }
 
-        if (phraseKey != null && s.tavernFlavorOn) {
-            emitBubble(seat, phraseKey)
-        }
         audio.playCardLay(isTrump = card.suit.isTrump)
 
         if (updatedTrick.size < 4) {
@@ -879,8 +845,7 @@ class CarteLungheViewModel : ViewModel() {
                 }
                 playCardInternal(
                     seat = seat,
-                    card = decision.card,
-                    phraseKey = decision.osteriaPhrase
+                    card = decision.card
                 )
             }
             GamePhase.TRICK_RESOLVING -> finalizeResolvedTrick()
@@ -920,19 +885,6 @@ class CarteLungheViewModel : ViewModel() {
                     finalizeResolvedTrick()
                 }
                 else -> Unit
-            }
-        }
-    }
-
-    private fun emitBubble(seat: PlayerSeat, key: OsteriaPhraseKey) {
-        bubbleJob?.cancel()
-        _uiState.update { it.copy(speechBubble = SpeechBubble(seat, key)) }
-        bubbleJob = viewModelScope.launch {
-            delay(2300L)
-            _uiState.update { cur ->
-                if (cur.speechBubble?.phraseKey == key && cur.speechBubble.seat == seat) {
-                    cur.copy(speechBubble = null)
-                } else cur
             }
         }
     }

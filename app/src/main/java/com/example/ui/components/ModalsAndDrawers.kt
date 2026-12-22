@@ -1111,17 +1111,17 @@ fun ScoreSummaryModal(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .widthIn(max = 680.dp)
+                .fillMaxWidth(0.74f)
+                .widthIn(max = 500.dp)
                 .shadow(16.dp, RoundedCornerShape(12.dp))
                 .border(1.8.dp, BrassGold, RoundedCornerShape(12.dp)),
             shape = RoundedCornerShape(12.dp),
             color = IvoryStock
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(
                     text = if (isMatchEnd) Localization.matchEndTitle(noiWon, draw, lang)
@@ -1129,19 +1129,19 @@ fun ScoreSummaryModal(
                     color = SepiaInk,
                     fontFamily = DisplaySerif,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp,
+                    fontSize = 17.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // LEFT COLUMN: Official Deal Breakdown
                     Column(
-                        modifier = Modifier.weight(1.25f),
+                        modifier = Modifier.weight(1.3f),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         ScoreBreakdownTable(breakdown, lang)
@@ -1149,7 +1149,7 @@ fun ScoreSummaryModal(
                             Text(
                                 text = Localization.dealerMonteCappottoNote(lang),
                                 color = BolognaCrimson,
-                                fontSize = 9.5.sp,
+                                fontSize = 9.sp,
                                 fontStyle = FontStyle.Italic,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1159,8 +1159,8 @@ fun ScoreSummaryModal(
 
                     // RIGHT COLUMN: Match Totals, Progress Bar, Actions
                     Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(0.92f),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         if (target != null) {
@@ -1225,7 +1225,7 @@ fun ScoreSummaryModal(
                                         color = BrassGold,
                                         fontFamily = DisplaySerif,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp
+                                        fontSize = 20.sp
                                     )
                                 }
                                 HorizontalDivider(color = BrassDark.copy(alpha = 0.4f))
@@ -1239,14 +1239,14 @@ fun ScoreSummaryModal(
                                         color = IvoryAged,
                                         fontFamily = DisplaySerif,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp
+                                        fontSize = 14.5.sp
                                     )
                                     Text(
                                         text = "${state.loroMatchPoints}",
                                         color = IvoryStock,
                                         fontFamily = DisplaySerif,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 22.sp
+                                        fontSize = 20.sp
                                     )
                                 }
                             }
@@ -1299,18 +1299,18 @@ private fun ScoreBreakdownTable(b: DealScoreBreakdown, lang: GameLanguage) {
             .fillMaxWidth()
             .background(IvoryAged, RoundedCornerShape(8.dp))
             .border(1.dp, SepiaMuted.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(2.5.dp)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("", modifier = Modifier.weight(1.5f))
+            Text("", modifier = Modifier.weight(1.4f))
             Text(
                 Localization.teamLabel(Team.NOI, lang),
                 color = BolognaCrimson,
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                modifier = Modifier.weight(0.9f),
+                fontSize = 12.5.sp,
+                modifier = Modifier.weight(0.62f),
                 textAlign = TextAlign.End
             )
             Text(
@@ -1318,8 +1318,8 @@ private fun ScoreBreakdownTable(b: DealScoreBreakdown, lang: GameLanguage) {
                 color = SepiaInk,
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                modifier = Modifier.weight(0.9f),
+                fontSize = 12.5.sp,
+                modifier = Modifier.weight(0.62f),
                 textAlign = TextAlign.End
             )
         }
@@ -1345,9 +1345,9 @@ private fun ScoreRow(label: String, noi: String, loro: String, bold: Boolean = f
         Text(
             text = label,
             color = c,
-            fontSize = if (bold) 12.sp else 10.5.sp,
+            fontSize = if (bold) 11.5.sp else 10.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.weight(1.5f),
+            modifier = Modifier.weight(1.4f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1355,18 +1355,18 @@ private fun ScoreRow(label: String, noi: String, loro: String, bold: Boolean = f
             text = noi,
             color = if (bold) BolognaCrimson else c,
             fontFamily = LogMono,
-            fontSize = if (bold) 12.sp else 10.5.sp,
+            fontSize = if (bold) 11.5.sp else 10.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.weight(0.9f),
+            modifier = Modifier.weight(0.62f),
             textAlign = TextAlign.End
         )
         Text(
             text = loro,
             color = c,
             fontFamily = LogMono,
-            fontSize = if (bold) 12.sp else 10.5.sp,
+            fontSize = if (bold) 11.5.sp else 10.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.weight(0.9f),
+            modifier = Modifier.weight(0.62f),
             textAlign = TextAlign.End
         )
     }

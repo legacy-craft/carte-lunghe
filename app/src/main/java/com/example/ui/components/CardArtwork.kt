@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -152,85 +153,62 @@ fun CartaLungaView(
                     shape = RoundedCornerShape(4.dp)
                 )
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Top area: left-aligned stacked corner index + mini suit icon (ALWAYS visible when overlapping!)
-                Row(
+            Box(modifier = Modifier.fillMaxSize()) {
+                // 1. TRUE CENTER single large emblem (never pushed down by the corner index!)
+                CardEmblemCanvas(
+                    card = card,
+                    cardStyle = cardStyle,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 2.5.dp, end = 2.5.dp, top = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
-                    ) {
-                        val cornerLabel = card.shortCornerLabel
-                        if (cornerLabel.isNotEmpty()) {
-                            Text(
-                                text = cornerLabel,
-                                color = if (isTrionfo) bannerBg else accent,
-                                fontFamily = DisplaySerif,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = when {
-                                    cornerLabel.length >= 2 && compact -> 9.5.sp
-                                    compact -> 11.sp
-                                    else -> 12.sp
-                                },
-                                lineHeight = 11.sp
-                            )
-                        }
-                        if (!isTrionfo) {
-                            Canvas(modifier = Modifier.size(if (compact) 8.dp else 10.dp)) {
-                                drawMiniSuitEmblem(
-                                    suit = card.suit,
-                                    cardStyle = cardStyle,
-                                    cx = size.width / 2f,
-                                    cy = size.height / 2f,
-                                    r = size.minDimension * 0.46f
-                                )
-                            }
-                        } else if (card.isTarocco) {
-                            Box(
-                                modifier = Modifier
-                                    .size(if (compact) 5.dp else 6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (card.isMatto) Color(0xFF8F2424) else BrassBright)
-                                    .border(0.6.dp, SepiaInk, CircleShape)
-                            )
-                        }
-                    }
+                        .align(Alignment.Center)
+                        .fillMaxWidth(0.94f)
+                        .fillMaxHeight(0.76f)
+                )
 
-                    if (!compact && card.isSpecialHonor) {
+                // 2. Top-left stacked corner index + mini suit icon (ALWAYS visible when half-overlapped!)
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 2.5.dp, top = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    val cornerLabel = card.shortCornerLabel
+                    if (cornerLabel.isNotEmpty()) {
                         Text(
-                            text = "${card.honorValue}",
-                            color = SepiaMuted.copy(alpha = 0.78f),
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            lineHeight = 9.sp
+                            text = cornerLabel,
+                            color = if (isTrionfo) bannerBg else accent,
+                            fontFamily = DisplaySerif,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = when {
+                                cornerLabel.length >= 2 && compact -> 9.5.sp
+                                compact -> 11.sp
+                                else -> 12.sp
+                            },
+                            lineHeight = 11.sp
+                        )
+                    }
+                    if (!isTrionfo) {
+                        Canvas(modifier = Modifier.size(if (compact) 7.5.dp else 9.dp)) {
+                            drawMiniSuitEmblem(
+                                suit = card.suit,
+                                cardStyle = cardStyle,
+                                cx = size.width / 2f,
+                                cy = size.height / 2f,
+                                r = size.minDimension * 0.46f
+                            )
+                        }
+                    } else if (card.isTarocco) {
+                        Box(
+                            modifier = Modifier
+                                .size(if (compact) 5.dp else 6.dp)
+                                .clip(CircleShape)
+                                .background(if (card.isMatto) Color(0xFF8F2424) else BrassBright)
+                                .border(0.6.dp, SepiaInk, CircleShape)
                         )
                     }
                 }
 
-                // Central vector emblem
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CardEmblemCanvas(
-                        card = card,
-                        cardStyle = cardStyle,
-                        modifier = Modifier.fillMaxSize(0.90f)
-                    )
-                }
-
-                // Prominent French-Tarot-style bottom banner strip (bold color-coded on Trionfi!)
+                // 3. Prominent French-Tarot-style bottom banner strip (anchored cleanly at bottom)
                 val bottomName = when {
                     isTrionfo -> card.traditionalName.uppercase()
                     card.courtRank == CourtRank.RE -> "RE"
@@ -246,11 +224,28 @@ fun CartaLungaView(
                         Suit.TRIONFI -> ""
                     }
                 }
+                val bannerFontSize = if (compact) {
+                    when {
+                        bottomName.length >= 10 -> 5.0.sp
+                        bottomName.length >= 9 -> 5.4.sp
+                        bottomName.length >= 8 -> 5.8.sp
+                        bottomName.length >= 7 -> 6.1.sp
+                        else -> 6.5.sp
+                    }
+                } else {
+                    when {
+                        bottomName.length >= 10 -> 6.6.sp
+                        bottomName.length >= 9 -> 7.0.sp
+                        else -> 7.8.sp
+                    }
+                }
+                val bannerLetterSpacing = if (compact && bottomName.length >= 8) (-0.15).sp else 0.15.sp
                 Box(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .background(bannerBg)
-                        .padding(horizontal = 1.5.dp, vertical = if (compact) 1.5.dp else 2.5.dp),
+                        .padding(horizontal = 1.dp, vertical = if (compact) 1.5.dp else 2.5.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -259,9 +254,9 @@ fun CartaLungaView(
                         fontFamily = DisplaySerif,
                         fontWeight = FontWeight.ExtraBold,
                         fontStyle = if (card.isMatto) FontStyle.Italic else FontStyle.Normal,
-                        fontSize = if (compact) 6.5.sp else 7.8.sp,
-                        lineHeight = if (compact) 7.5.sp else 9.sp,
-                        letterSpacing = 0.2.sp,
+                        fontSize = bannerFontSize,
+                        lineHeight = if (compact) 7.sp else 9.sp,
+                        letterSpacing = bannerLetterSpacing,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         textAlign = TextAlign.Center
@@ -368,35 +363,40 @@ fun CardEmblemCanvas(
     Canvas(modifier = modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f
-        val r = size.minDimension * 0.44f
+        val minD = size.minDimension
+        val r = minD * 0.45f
+        val tallR = (size.height * 0.42f).coerceAtMost(size.width * 0.86f)
 
         if (card.suit == Suit.TRIONFI) {
             drawTrionfoEmblem(card.trionfoKind ?: TrionfoKind.AMORE, cx, cy, r, cardStyle)
         } else {
             val accent = suitAccentColor(card.suit, cardStyle)
-            if (card.courtRank in listOf(CourtRank.RE, CourtRank.REGINA, CourtRank.CAVALLO, CourtRank.FANTE)) {
+            val isCourt = card.courtRank in listOf(CourtRank.RE, CourtRank.REGINA, CourtRank.CAVALLO, CourtRank.FANTE)
+            if (isCourt) {
                 drawCircle(
-                    color = BrassGold.copy(alpha = 0.20f),
-                    radius = r * 1.02f,
+                    color = BrassGold.copy(alpha = 0.16f),
+                    radius = minD * 0.47f,
                     center = Offset(cx, cy)
                 )
-                drawCourtBanner(card.courtRank!!, cx, cy - r * 0.72f, r * 0.56f, accent)
+                drawCourtBanner(card.courtRank!!, cx, cy - size.height * 0.36f, minD * 0.24f, accent)
             }
-            val oy = cy + if (card.courtRank == CourtRank.NUM) 0f else r * 0.12f
+            val scale = if (isCourt) 0.80f else 1.0f
+            val oy = cy + if (isCourt) size.height * 0.04f else 0f
             if (cardStyle == CardStyle.FRENCH_PLUS) {
+                val fr = minOf(size.width * 0.40f, size.height * 0.32f) * scale
                 when (card.suit) {
-                    Suit.DENARI -> drawFrenchDiamond(cx, oy, r * 0.76f, accent)
-                    Suit.COPPE -> drawFrenchHeart(cx, oy, r * 0.74f, accent)
-                    Suit.SPADE -> drawFrenchSpade(cx, oy, r * 0.78f, accent)
-                    Suit.BASTONI -> drawFrenchClub(cx, oy, r * 0.76f, accent)
+                    Suit.DENARI -> drawFrenchDiamond(cx, oy, fr, accent)
+                    Suit.COPPE -> drawFrenchHeart(cx, oy, fr, accent)
+                    Suit.SPADE -> drawFrenchSpade(cx, oy, fr, accent)
+                    Suit.BASTONI -> drawFrenchClub(cx, oy, fr, accent)
                     Suit.TRIONFI -> Unit
                 }
             } else {
                 when (card.suit) {
-                    Suit.DENARI -> drawMamlukDenaro(cx, oy, r * 0.78f)
-                    Suit.COPPE -> drawMamlukCoppa(cx, oy, r * 0.80f)
-                    Suit.SPADE -> drawMamlukScimitar(cx, oy, r * 0.90f)
-                    Suit.BASTONI -> drawSmoothPoloBaton(cx, oy, r * 0.92f)
+                    Suit.DENARI -> drawMamlukDenaro(cx, oy, minOf(size.width * 0.45f, size.height * 0.34f) * scale)
+                    Suit.COPPE -> drawMamlukCoppa(cx, oy, tallR * 0.86f * scale)
+                    Suit.SPADE -> drawMamlukScimitar(cx, oy, tallR * 0.96f * scale)
+                    Suit.BASTONI -> drawSmoothPoloBaton(cx, oy, tallR * 0.96f * scale)
                     Suit.TRIONFI -> Unit
                 }
             }
@@ -483,83 +483,240 @@ private fun DrawScope.drawFrenchClub(cx: Float, cy: Float, r: Float, color: Colo
     drawPath(stem, color)
 }
 
-// --- MAMLUK / TOPKAPI-INSPIRED BOLOGNESE SUITS ---
+// --- ORNATE TRADITIONAL BOLOGNESE SUITS (SINGLE LARGE CENTERED EMBLEMS) ---
 
 private fun DrawScope.drawMamlukDenaro(cx: Float, cy: Float, r: Float) {
-    drawCircle(BrassGold, radius = r, center = Offset(cx, cy))
-    drawCircle(SepiaInk, radius = r, center = Offset(cx, cy), style = Stroke(width = 1.4f))
-    drawCircle(BolognaCrimson.copy(alpha = 0.88f), radius = r * 0.72f, center = Offset(cx, cy), style = Stroke(width = 1.1f))
-    // 8-point geometric Islamic star rosette
+    // Rich golden Bolognese coin medallion with beaded border & 12-ray sunburst rosette
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(BrassBright, BrassGold, Color(0xFF9F6B14)),
+            center = Offset(cx - r * 0.2f, cy - r * 0.22f),
+            radius = r * 1.25f
+        ),
+        radius = r,
+        center = Offset(cx, cy)
+    )
+    drawCircle(SepiaInk, radius = r, center = Offset(cx, cy), style = Stroke(width = 1.6f))
+    // Outer beaded pearl ring
+    val beadCount = 16
+    for (i in 0 until beadCount) {
+        val a = i * (2.0 * Math.PI / beadCount)
+        val bx = cx + (cos(a) * r * 0.86f).toFloat()
+        val by = cy + (sin(a) * r * 0.86f).toFloat()
+        drawCircle(SepiaInk.copy(alpha = 0.75f), radius = (r * 0.055f).coerceAtLeast(0.8f), center = Offset(bx, by))
+    }
+    drawCircle(IvoryStock, radius = r * 0.74f, center = Offset(cx, cy))
+    drawCircle(BolognaCrimson, radius = r * 0.74f, center = Offset(cx, cy), style = Stroke(width = 1.4f))
+    // 12-point crimson & gold compass rosette
     val star = Path()
-    for (i in 0 until 16) {
-        val angle = i * Math.PI / 8.0
-        val rad = if (i % 2 == 0) r * 0.62f else r * 0.28f
-        val x = cx + (cos(angle) * rad).toFloat()
-        val y = cy + (sin(angle) * rad).toFloat()
+    for (i in 0 until 24) {
+        val a = i * Math.PI / 12.0 - Math.PI / 2.0
+        val rad = if (i % 2 == 0) r * 0.68f else r * 0.29f
+        val x = cx + (cos(a) * rad).toFloat()
+        val y = cy + (sin(a) * rad).toFloat()
         if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
     }
     star.close()
     drawPath(star, BolognaCrimson)
-    drawCircle(IvoryStock, radius = r * 0.18f, center = Offset(cx, cy))
-    drawCircle(SepiaInk, radius = r * 0.18f, center = Offset(cx, cy), style = Stroke(width = 0.9f))
+    drawPath(star, SepiaInk, style = Stroke(width = 0.9f, join = StrokeJoin.Round))
+    // Inner gilded floral ring & ivory boss
+    drawCircle(BrassGold, radius = r * 0.30f, center = Offset(cx, cy))
+    drawCircle(SepiaInk, radius = r * 0.30f, center = Offset(cx, cy), style = Stroke(width = 1.0f))
+    drawCircle(IvoryStock, radius = r * 0.14f, center = Offset(cx, cy))
+    drawCircle(BolognaCrimson, radius = r * 0.07f, center = Offset(cx, cy))
 }
 
 private fun DrawScope.drawMamlukCoppa(cx: Float, cy: Float, r: Float) {
-    // Gilded Mamluk ceremonial chalice / standing goblet
-    val bowl = Path().apply {
-        moveTo(cx - r * 0.66f, cy - r * 0.68f)
-        lineTo(cx + r * 0.66f, cy - r * 0.68f)
-        cubicTo(cx + r * 0.62f, cy + r * 0.08f, cx + r * 0.18f, cy + r * 0.16f, cx + r * 0.10f, cy + r * 0.24f)
-        lineTo(cx + r * 0.10f, cy + r * 0.62f)
-        lineTo(cx + r * 0.48f, cy + r * 0.86f)
-        lineTo(cx - r * 0.48f, cy + r * 0.86f)
-        lineTo(cx - r * 0.10f, cy + r * 0.62f)
-        lineTo(cx - r * 0.10f, cy + r * 0.24f)
-        cubicTo(cx - r * 0.18f, cy + r * 0.16f, cx - r * 0.62f, cy + r * 0.08f, cx - r * 0.66f, cy - r * 0.68f)
+    // Tall ornate Bolognese Renaissance chalice / standing goblet
+    val bowlW = r * 0.56f
+    val bowlTop = cy - r * 0.86f
+    val bowlMid = cy - r * 0.12f
+    val neckY = cy + r * 0.12f
+    val baseY = cy + r * 0.88f
+
+    // Decorative curved scroll ears on rim
+    val leftEar = Path().apply {
+        moveTo(cx - bowlW * 0.92f, bowlTop + r * 0.20f)
+        cubicTo(cx - bowlW * 1.25f, bowlTop + r * 0.18f, cx - bowlW * 1.22f, bowlMid - r * 0.10f, cx - bowlW * 0.66f, bowlMid - r * 0.04f)
+    }
+    val rightEar = Path().apply {
+        moveTo(cx + bowlW * 0.92f, bowlTop + r * 0.20f)
+        cubicTo(cx + bowlW * 1.25f, bowlTop + r * 0.18f, cx + bowlW * 1.22f, bowlMid - r * 0.10f, cx + bowlW * 0.66f, bowlMid - r * 0.04f)
+    }
+    drawPath(leftEar, BrassGold, style = Stroke(width = (r * 0.09f).coerceAtLeast(1.4f), cap = StrokeCap.Round))
+    drawPath(rightEar, BrassGold, style = Stroke(width = (r * 0.09f).coerceAtLeast(1.4f), cap = StrokeCap.Round))
+
+    // Main crimson & gold embossed bowl
+    val cup = Path().apply {
+        moveTo(cx - bowlW, bowlTop)
+        lineTo(cx + bowlW, bowlTop)
+        cubicTo(cx + bowlW * 0.98f, bowlMid + r * 0.04f, cx + r * 0.18f, neckY - r * 0.05f, cx + r * 0.11f, neckY)
+        lineTo(cx + r * 0.11f, cy + r * 0.56f)
+        cubicTo(cx + r * 0.28f, cy + r * 0.66f, cx + bowlW * 0.86f, cy + r * 0.72f, cx + bowlW * 0.86f, baseY)
+        lineTo(cx - bowlW * 0.86f, baseY)
+        cubicTo(cx - bowlW * 0.86f, cy + r * 0.72f, cx - r * 0.28f, cy + r * 0.66f, cx - r * 0.11f, cy + r * 0.56f)
+        lineTo(cx - r * 0.11f, neckY)
+        cubicTo(cx - r * 0.18f, neckY - r * 0.05f, cx - bowlW * 0.98f, bowlMid + r * 0.04f, cx - bowlW, bowlTop)
         close()
     }
-    drawPath(bowl, BolognaCrimson)
-    drawPath(bowl, SepiaInk, style = Stroke(width = 1.4f, join = StrokeJoin.Round))
-    drawLine(BrassBright, Offset(cx - r * 0.62f, cy - r * 0.42f), Offset(cx + r * 0.62f, cy - r * 0.42f), strokeWidth = 1.9f)
-    drawCircle(BrassGold, radius = r * 0.15f, center = Offset(cx, cy + r * 0.36f))
-    drawCircle(SepiaInk, radius = r * 0.15f, center = Offset(cx, cy + r * 0.36f), style = Stroke(width = 0.9f))
+    drawPath(
+        cup,
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color(0xFF7B1B1B), BolognaCrimson, Color(0xFFC43A32), BolognaCrimson, Color(0xFF6B1717)),
+            startX = cx - bowlW,
+            endX = cx + bowlW
+        )
+    )
+    drawPath(cup, SepiaInk, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
+
+    // Flared gilded rim & ornamental band
+    drawRoundRect(
+        color = BrassBright,
+        topLeft = Offset(cx - bowlW * 1.04f, bowlTop - r * 0.05f),
+        size = Size(bowlW * 2.08f, r * 0.13f),
+        cornerRadius = CornerRadius(r * 0.06f, r * 0.06f)
+    )
+    drawRoundRect(
+        color = SepiaInk,
+        topLeft = Offset(cx - bowlW * 1.04f, bowlTop - r * 0.05f),
+        size = Size(bowlW * 2.08f, r * 0.13f),
+        cornerRadius = CornerRadius(r * 0.06f, r * 0.06f),
+        style = Stroke(width = 1.1f)
+    )
+    // Vertical embossing ribs inside the bowl
+    for (dx in listOf(-0.34f, 0f, 0.34f)) {
+        drawLine(
+            color = BrassGold.copy(alpha = 0.65f),
+            start = Offset(cx + bowlW * dx, bowlTop + r * 0.14f),
+            end = Offset(cx + bowlW * dx * 0.45f, bowlMid),
+            strokeWidth = 1.1f,
+            cap = StrokeCap.Round
+        )
+    }
+    // Mid brass collar band
+    drawLine(BrassBright, Offset(cx - bowlW * 0.80f, bowlTop + r * 0.30f), Offset(cx + bowlW * 0.80f, bowlTop + r * 0.30f), strokeWidth = 2.0f)
+    // Sculpted baluster knop on the stem
+    drawOval(
+        color = BrassGold,
+        topLeft = Offset(cx - r * 0.22f, cy + r * 0.24f),
+        size = Size(r * 0.44f, r * 0.22f)
+    )
+    drawOval(
+        color = SepiaInk,
+        topLeft = Offset(cx - r * 0.22f, cy + r * 0.24f),
+        size = Size(r * 0.44f, r * 0.22f),
+        style = Stroke(width = 1.1f)
+    )
+    // Domed base trim
+    drawLine(BrassBright, Offset(cx - bowlW * 0.80f, baseY - r * 0.07f), Offset(cx + bowlW * 0.80f, baseY - r * 0.07f), strokeWidth = 2.0f)
 }
 
 private fun DrawScope.drawMamlukScimitar(cx: Float, cy: Float, r: Float) {
-    // Curved Mamluk scimitar ("Spada" inspired by original Topkapi sword decks)
-    rotate(degrees = 18f, pivot = Offset(cx, cy)) {
+    // Tall ornate ceremonial Bolognese curved sword / scimitar
+    rotate(degrees = 12f, pivot = Offset(cx, cy)) {
         val blade = Path().apply {
-            moveTo(cx + r * 0.18f, cy - r * 0.96f)
-            quadraticTo(cx - r * 0.36f, cy - r * 0.20f, cx - r * 0.08f, cy + r * 0.32f)
-            lineTo(cx + r * 0.16f, cy + r * 0.32f)
-            quadraticTo(cx - r * 0.06f, cy - r * 0.18f, cx + r * 0.18f, cy - r * 0.96f)
+            moveTo(cx + r * 0.12f, cy - r * 0.96f)
+            cubicTo(cx - r * 0.34f, cy - r * 0.48f, cx - r * 0.32f, cy + r * 0.02f, cx - r * 0.08f, cy + r * 0.34f)
+            lineTo(cx + r * 0.18f, cy + r * 0.34f)
+            cubicTo(cx - r * 0.02f, cy + r * 0.02f, cx + r * 0.04f, cy - r * 0.48f, cx + r * 0.12f, cy - r * 0.96f)
             close()
         }
-        drawPath(blade, SteelSword)
-        drawPath(blade, SepiaInk, style = Stroke(width = 1.3f, join = StrokeJoin.Round))
-        drawLine(BrassGold, Offset(cx - r * 0.38f, cy + r * 0.32f), Offset(cx + r * 0.42f, cy + r * 0.32f), strokeWidth = 3.2f, cap = StrokeCap.Round)
-        drawLine(WineVelvet, Offset(cx + r * 0.04f, cy + r * 0.34f), Offset(cx + r * 0.04f, cy + r * 0.78f), strokeWidth = 3.2f)
-        drawCircle(BrassGold, radius = r * 0.13f, center = Offset(cx + r * 0.04f, cy + r * 0.85f))
-        drawCircle(SepiaInk, radius = r * 0.13f, center = Offset(cx + r * 0.04f, cy + r * 0.85f), style = Stroke(width = 0.9f))
+        drawPath(
+            blade,
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color(0xFF607082), Color(0xFFB7C4D1), SteelSword),
+                startX = cx - r * 0.30f,
+                endX = cx + r * 0.20f
+            )
+        )
+        drawPath(blade, SepiaInk, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
+
+        // Engraved central fuller line along blade spine
+        val fuller = Path().apply {
+            moveTo(cx + r * 0.08f, cy - r * 0.72f)
+            quadraticTo(cx - r * 0.12f, cy - r * 0.20f, cx + r * 0.05f, cy + r * 0.26f)
+        }
+        drawPath(fuller, IvoryStock.copy(alpha = 0.72f), style = Stroke(width = 1.2f, cap = StrokeCap.Round))
+
+        // Ornate S-curved brass crossguard with quillon finials
+        val guard = Path().apply {
+            moveTo(cx - r * 0.38f, cy + r * 0.26f)
+            cubicTo(cx - r * 0.24f, cy + r * 0.38f, cx + r * 0.28f, cy + r * 0.30f, cx + r * 0.42f, cy + r * 0.40f)
+        }
+        drawPath(guard, SepiaInk, style = Stroke(width = 5.4f, cap = StrokeCap.Round))
+        drawPath(guard, BrassGold, style = Stroke(width = 3.2f, cap = StrokeCap.Round))
+        drawCircle(BrassBright, radius = r * 0.09f, center = Offset(cx - r * 0.38f, cy + r * 0.26f))
+        drawCircle(BrassBright, radius = r * 0.09f, center = Offset(cx + r * 0.42f, cy + r * 0.40f))
+
+        // Wrapped wine-velvet grip
+        drawLine(SepiaInk, Offset(cx + r * 0.05f, cy + r * 0.35f), Offset(cx + r * 0.05f, cy + r * 0.80f), strokeWidth = 6.2f)
+        drawLine(WineVelvet, Offset(cx + r * 0.05f, cy + r * 0.35f), Offset(cx + r * 0.05f, cy + r * 0.80f), strokeWidth = 4.2f)
+        for (y in listOf(0.45f, 0.56f, 0.67f)) {
+            drawLine(BrassGold, Offset(cx - r * 0.03f, cy + r * y), Offset(cx + r * 0.13f, cy + r * (y + 0.05f)), strokeWidth = 1.2f)
+        }
+
+        // Fluted brass pommel
+        drawCircle(BrassGold, radius = r * 0.15f, center = Offset(cx + r * 0.05f, cy + r * 0.86f))
+        drawCircle(SepiaInk, radius = r * 0.15f, center = Offset(cx + r * 0.05f, cy + r * 0.86f), style = Stroke(width = 1.2f))
+        drawCircle(BrassBright, radius = r * 0.06f, center = Offset(cx + r * 0.02f, cy + r * 0.83f))
     }
 }
 
 private fun DrawScope.drawSmoothPoloBaton(cx: Float, cy: Float, r: Float) {
-    // Authentic Bolognese/Mamluk "Bastone": LONG, STRAIGHT, AND SMOOTH (NO knots!)
-    rotate(degrees = -20f, pivot = Offset(cx, cy)) {
+    // Authentic Bolognese "Bastone": TALL, STRAIGHT, SMOOTH ceremonial shaft (ZERO knots!)
+    rotate(degrees = -12f, pivot = Offset(cx, cy)) {
+        val topW = r * 0.17f
+        val botW = r * 0.14f
         val shaft = Path().apply {
-            moveTo(cx - r * 0.11f, cy + r * 0.90f)
-            lineTo(cx + r * 0.11f, cy + r * 0.90f)
-            lineTo(cx + r * 0.13f, cy - r * 0.88f)
-            quadraticTo(cx, cy - r * 0.98f, cx - r * 0.13f, cy - r * 0.88f)
+            moveTo(cx - botW, cy + r * 0.82f)
+            lineTo(cx + botW, cy + r * 0.82f)
+            lineTo(cx + topW, cy - r * 0.82f)
+            quadraticTo(cx, cy - r * 0.96f, cx - topW, cy - r * 0.82f)
             close()
         }
-        drawPath(shaft, OliveBaton)
-        drawPath(shaft, SepiaInk, style = Stroke(width = 1.2f, join = StrokeJoin.Round))
-        // Clean gilded ceremonial bands (smooth shaft, zero side knots/leaves)
-        drawLine(BrassGold, Offset(cx - r * 0.14f, cy - r * 0.48f), Offset(cx + r * 0.14f, cy - r * 0.48f), strokeWidth = 2.1f)
-        drawLine(BrassGold, Offset(cx - r * 0.12f, cy), Offset(cx + r * 0.12f, cy), strokeWidth = 2.1f)
-        drawLine(BrassGold, Offset(cx - r * 0.12f, cy + r * 0.48f), Offset(cx + r * 0.12f, cy + r * 0.48f), strokeWidth = 2.1f)
+        drawPath(
+            shaft,
+            brush = Brush.horizontalGradient(
+                colors = listOf(Color(0xFF33472A), OliveBaton, Color(0xFF7B9459), OliveBaton, Color(0xFF283721)),
+                startX = cx - topW,
+                endX = cx + topW
+            )
+        )
+        drawPath(shaft, SepiaInk, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
+
+        // Rounded brass finial caps at both ends
+        drawOval(
+            color = BrassGold,
+            topLeft = Offset(cx - botW * 1.18f, cy + r * 0.78f),
+            size = Size(botW * 2.36f, r * 0.16f)
+        )
+        drawOval(
+            color = SepiaInk,
+            topLeft = Offset(cx - botW * 1.18f, cy + r * 0.78f),
+            size = Size(botW * 2.36f, r * 0.16f),
+            style = Stroke(width = 1.1f)
+        )
+        drawOval(
+            color = BrassBright,
+            topLeft = Offset(cx - topW * 1.18f, cy - r * 0.94f),
+            size = Size(topW * 2.36f, r * 0.18f)
+        )
+        drawOval(
+            color = SepiaInk,
+            topLeft = Offset(cx - topW * 1.18f, cy - r * 0.94f),
+            size = Size(topW * 2.36f, r * 0.18f),
+            style = Stroke(width = 1.1f)
+        )
+
+        // Three sculpted double-ring gilded ceremonial ferrules (smooth shaft, no knots/leaves)
+        for ((yFrac, wFrac) in listOf(-0.46f to 0.175f, 0f to 0.165f, 0.46f to 0.155f)) {
+            val y = cy + r * yFrac
+            val hw = r * wFrac * 1.12f
+            drawLine(SepiaInk, Offset(cx - hw, y - 2.2f), Offset(cx + hw, y - 2.2f), strokeWidth = 2.6f, cap = StrokeCap.Round)
+            drawLine(BrassBright, Offset(cx - hw, y - 2.2f), Offset(cx + hw, y - 2.2f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+            drawLine(SepiaInk, Offset(cx - hw, y + 2.2f), Offset(cx + hw, y + 2.2f), strokeWidth = 2.6f, cap = StrokeCap.Round)
+            drawLine(BrassGold, Offset(cx - hw, y + 2.2f), Offset(cx + hw, y + 2.2f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+        }
     }
 }
 

@@ -172,35 +172,6 @@ object OsteriaIcons {
         }
     }
 
-    val TavernGlass: ImageVector by lazy {
-        icon("TavernGlass") {
-            path(
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(6f, 4f)
-                horizontalLineTo(18f)
-                lineTo(13.5f, 11.5f)
-                verticalLineTo(19f)
-                moveTo(10.5f, 11.5f)
-                lineTo(6f, 4f)
-                moveTo(10.5f, 11.5f)
-                verticalLineTo(19f)
-                moveTo(8f, 19f)
-                horizontalLineTo(16f)
-            }
-            path(fill = SolidColor(Color.Black)) {
-                moveTo(8f, 7f)
-                horizontalLineTo(16f)
-                lineTo(12f, 11.5f)
-                close()
-            }
-        }
-    }
-
     val Sparkle: ImageVector by lazy {
         icon("Sparkle") {
             path(fill = SolidColor(Color.Black), pathFillType = PathFillType.NonZero) {

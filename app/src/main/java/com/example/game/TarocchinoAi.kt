@@ -6,8 +6,7 @@ import kotlin.random.Random
 
 data class AiDecision(
     val card: TarocchinoCard,
-    val note: String,
-    val osteriaPhrase: OsteriaPhraseKey? = null
+    val note: String
 )
 
 object TarocchinoAi {
@@ -105,9 +104,7 @@ object TarocchinoAi {
     ): AiDecision {
         val legal = TarocchinoRules.getLegalMoves(hand, currentTrick)
         if (legal.size == 1) {
-            val only = legal.first()
-            val phrase = if (only.isMatto) OsteriaPhraseKey.COPRIRSI_MATTO else null
-            return AiDecision(only, "forced single legal move", phrase)
+            return AiDecision(legal.first(), "forced single legal move")
         }
 
         return when (difficulty) {
@@ -139,12 +136,7 @@ object TarocchinoAi {
     ): AiDecision {
         if (random.nextFloat() < 0.55f) {
             val pick = legal[random.nextInt(legal.size)]
-            val phrase = when {
-                pick.isMatto -> OsteriaPhraseKey.COPRIRSI_MATTO
-                pick.trionfoKind == TrionfoKind.BEGATO -> OsteriaPhraseKey.SALVARE_BEGATO
-                else -> null
-            }
-            return AiDecision(pick, "easy casual play", phrase)
+            return AiDecision(pick, "easy casual play")
         }
         return chooseHeuristic(seat, hand, legal, currentTrick, trickNumber, seenCardIds, random)
     }
@@ -238,25 +230,10 @@ object TarocchinoAi {
         val bestCard = candidates[bestIdx]
         val avgDeltaPts = (scores[bestIdx] / effectiveSamples.toDouble()) / 2.0
         val voidCount = otherSeats.sumOf { voidSuits[it]?.size ?: 0 }
-        val myOtherTrumps = hand.count { it.suit == Suit.TRIONFI && !it.isMatto && it.id != bestCard.id }
-        val phrase = when {
-            bestCard.isMatto -> OsteriaPhraseKey.COPRIRSI_MATTO
-            bestCard.trionfoKind == TrionfoKind.BEGATO -> OsteriaPhraseKey.SALVARE_BEGATO
-            currentTrick.isNotEmpty() &&
-                TarocchinoRules.getLedSuit(currentTrick) != Suit.TRIONFI &&
-                bestCard.suit == Suit.TRIONFI && avgDeltaPts >= 3.0 -> OsteriaPhraseKey.SOCCIA
-            avgDeltaPts >= 5.0 && random.nextFloat() < 0.45f -> OsteriaPhraseKey.POLLEG
-            currentTrick.isEmpty() && bestCard.suit == Suit.TRIONFI && bestCard.trickRank in 3..6 &&
-                myOtherTrumps >= 2 && random.nextFloat() < 0.50f ->
-                OsteriaPhraseKey.STRISCIAR_TRIONFI
-            else -> null
-        }
-
         val voidTag = if (voidCount > 0) " v=$voidCount" else ""
         return AiDecision(
             card = bestCard,
-            note = "H(${effectiveSamples}x$voidTag) EV=%+.1f".format(avgDeltaPts),
-            osteriaPhrase = phrase
+            note = "H(${effectiveSamples}x$voidTag) EV=%+.1f".format(avgDeltaPts)
         )
     }
 
@@ -433,8 +410,7 @@ object TarocchinoAi {
             if (lowTrumps.isNotEmpty() && myTrumps >= 3 && trickNumber in 2..9 && random.nextFloat() < 0.35f) {
                 return AiDecision(
                     lowTrumps.minBy { it.trickRank },
-                    "probing with low trump while holding trump length",
-                    OsteriaPhraseKey.STRISCIAR_TRIONFI
+                    "probing with low trump while holding trump length"
                 )
             }
 
@@ -446,30 +422,20 @@ object TarocchinoAi {
                     .thenBy { it.trickRank }
             ) ?: pool.first()
 
-            val remainingTrumpsAfterPlay = myTrumps - if (pick.suit == Suit.TRIONFI && !pick.isMatto) 1 else 0
-            return AiDecision(
-                pick,
-                "safe lead",
-                if (pick.suit == Suit.TRIONFI && pick.trickRank in 3..6 &&
-                    remainingTrumpsAfterPlay >= 2 && random.nextFloat() < 0.45f
-                ) {
-                    OsteriaPhraseKey.STRISCIAR_TRIONFI
-                } else null
-            )
+            return AiDecision(pick, "safe lead")
         }
 
         val currentOutcome = TarocchinoRules.determineTrickWinner(currentTrick, trickNumber)
         val partnerWinning = currentOutcome.winner.team == seat.team
         val trickHonorPoints = currentTrick.sumOf { it.card.honorValue }
-        val trickContainsMoro = currentTrick.any { it.card.isMoro }
 
         if (matto != null && !partnerWinning && (trickHonorPoints >= 4 || currentTrick.size == 3 && trickNumber >= 10)) {
-            return AiDecision(matto, "covering Matto safely", OsteriaPhraseKey.COPRIRSI_MATTO)
+            return AiDecision(matto, "covering Matto safely")
         }
 
         val begato = nonMattoLegal.firstOrNull { it.trionfoKind == TrionfoKind.BEGATO }
         if (begato != null && partnerWinning && currentTrick.size >= 2) {
-            return AiDecision(begato, "saving Bégato on partner's win", OsteriaPhraseKey.SALVARE_BEGATO)
+            return AiDecision(begato, "saving Bégato on partner's win")
         }
 
         val candidates = if (nonMattoLegal.isNotEmpty()) nonMattoLegal else legal
@@ -480,11 +446,7 @@ object TarocchinoAi {
             }
             if (currentTrick.size == 3 && dumpableHigh.isNotEmpty()) {
                 val pick = dumpableHigh.maxBy { it.honorValue }
-                return AiDecision(
-                    pick,
-                    "feeding points to partner",
-                    if (random.nextFloat() < 0.30f) OsteriaPhraseKey.VEZ else null
-                )
+                return AiDecision(pick, "feeding points to partner")
             }
             val pick = candidates.minWithOrNull(
                 compareBy<TarocchinoCard> { if (it.isTarocco) 2 else if (it.suit == Suit.TRIONFI) 1 else 0 }
@@ -506,16 +468,9 @@ object TarocchinoAi {
                     compareBy<TarocchinoCard> { if (it.isTarocco && it.trionfoKind == TrionfoKind.BEGATO) 5 else 0 }
                         .thenBy { if (it.suit == Suit.TRIONFI) it.trickRank else it.trickRank - 20 }
                 ) ?: winningCards.first()
-                val phrase = when {
-                    isTrumpCut && trickHonorPoints >= 3 -> OsteriaPhraseKey.SOCCIA
-                    trickHonorPoints >= 5 && random.nextFloat() < 0.5f -> OsteriaPhraseKey.POLLEG
-                    trickContainsMoro && pick.suit == Suit.TRIONFI && random.nextFloat() < 0.4f -> OsteriaPhraseKey.ROMPERE_CRICCONE
-                    else -> null
-                }
                 return AiDecision(
                     pick,
-                    if (isTrumpCut) "trumping to capture" else "overtaking winning card",
-                    phrase
+                    if (isTrumpCut) "trumping to capture" else "overtaking winning card"
                 )
             }
         }
@@ -529,7 +484,7 @@ object TarocchinoAi {
         ) ?: pool.first()
 
         if (matto != null && pick.honorValue >= 4) {
-            return AiDecision(matto, "saving points via Matto", OsteriaPhraseKey.COPRIRSI_MATTO)
+            return AiDecision(matto, "saving points via Matto")
         }
 
         return AiDecision(pick, "unable to win profitably, playing low")

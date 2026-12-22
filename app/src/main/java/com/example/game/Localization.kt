@@ -1,10 +1,5 @@
 package com.example.game
 
-data class LocalizedPhrase(
-    val bolognese: String,
-    val subtitle: String
-)
-
 object Localization {
 
     fun cardGloss(card: TarocchinoCard, lang: GameLanguage): String {
@@ -196,65 +191,6 @@ object Localization {
         }
     }
 
-    fun osteriaPhrase(key: OsteriaPhraseKey, lang: GameLanguage): LocalizedPhrase = when (key) {
-        OsteriaPhraseKey.SOCCIA -> LocalizedPhrase(
-            "Sòccia!",
-            when (lang) {
-                GameLanguage.EN -> "Whoa! What a trump cut!"
-                GameLanguage.FR -> "Oh là ! Quelle coupe !"
-                GameLanguage.IT -> "Accidenti! Che taglio!"
-            }
-        )
-        OsteriaPhraseKey.VEZ -> LocalizedPhrase(
-            "Vèz!",
-            when (lang) {
-                GameLanguage.EN -> "Hey friend, nice play!"
-                GameLanguage.FR -> "Bien joué, l'ami !"
-                GameLanguage.IT -> "Amico, bella giocata!"
-            }
-        )
-        OsteriaPhraseKey.POLLEG -> LocalizedPhrase(
-            "Polleg!",
-            when (lang) {
-                GameLanguage.EN -> "Easy does it, big trick!"
-                GameLanguage.FR -> "Doucement, belle levée !"
-                GameLanguage.IT -> "Calma, bella presa!"
-            }
-        )
-        OsteriaPhraseKey.COPRIRSI_MATTO -> LocalizedPhrase(
-            "Coprirsi il Matto!",
-            when (lang) {
-                GameLanguage.EN -> "Covering the Fool safely!"
-                GameLanguage.FR -> "On couvre le Mat !"
-                GameLanguage.IT -> "Il Matto torna a casa!"
-            }
-        )
-        OsteriaPhraseKey.SALVARE_BEGATO -> LocalizedPhrase(
-            "Salvare il Bégato!",
-            when (lang) {
-                GameLanguage.EN -> "Saving the Bagatto!"
-                GameLanguage.FR -> "On sauve le Bateleur !"
-                GameLanguage.IT -> "Bégato in salvo!"
-            }
-        )
-        OsteriaPhraseKey.STRISCIAR_TRIONFI -> LocalizedPhrase(
-            "Striscio!",
-            when (lang) {
-                GameLanguage.EN -> "I still hold more trumps!"
-                GameLanguage.FR -> "J'ai encore des atouts !"
-                GameLanguage.IT -> "Ho ancora trionfi in mano!"
-            }
-        )
-        OsteriaPhraseKey.ROMPERE_CRICCONE -> LocalizedPhrase(
-            "Rompere il criccone!",
-            when (lang) {
-                GameLanguage.EN -> "Breaking their strong suit!"
-                GameLanguage.FR -> "On casse leur groupe fort !"
-                GameLanguage.IT -> "Spezziamo il criccone!"
-            }
-        )
-    }
-
     fun teamLabel(team: Team, lang: GameLanguage): String = when (team) {
         Team.NOI -> when (lang) {
             GameLanguage.EN -> "Us"
@@ -403,9 +339,9 @@ object Localization {
     }
 
     fun easterEggHintNote(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Easy selects French+ cards automatically; switch style anytime in-game."
-        GameLanguage.FR -> "Facile active Français+ automatiquement ; changez le style en partie."
-        GameLanguage.IT -> "Facile attiva Francesi+ in automatico; cambia stile quando vuoi in partita."
+        GameLanguage.EN -> "Switch between Bolognese and French+ cards anytime from the top bar."
+        GameLanguage.FR -> "Changez entre cartes Bolognaises et Français+ depuis la barre du haut."
+        GameLanguage.IT -> "Cambia tra carte Bolognesi e Francesi+ in qualsiasi momento dalla barra in alto."
     }
 
     fun humanLabel(lang: GameLanguage): String = when (lang) {
@@ -416,9 +352,9 @@ object Localization {
 
     fun difficultyShortHint(diff: BotDifficulty, lang: GameLanguage): String = when (diff) {
         BotDifficulty.EASY -> when (lang) {
-            GameLanguage.EN -> "French+ auto"
-            GameLanguage.FR -> "Français+ auto"
-            GameLanguage.IT -> "Francesi+ auto"
+            GameLanguage.EN -> "Casual"
+            GameLanguage.FR -> "Détente"
+            GameLanguage.IT -> "Semplice"
         }
         BotDifficulty.MEDIUM -> when (lang) {
             GameLanguage.EN -> "Counting"
@@ -508,12 +444,6 @@ object Localization {
         GameLanguage.EN -> "Dealing cards... ($count/62)"
         GameLanguage.FR -> "Distribution... ($count/62)"
         GameLanguage.IT -> "Distribuzione carte... ($count/62)"
-    }
-
-    fun tavernFlavorLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Tavern flavor"
-        GameLanguage.FR -> "Saveur d'osteria"
-        GameLanguage.IT -> "Sapore d'osteria"
     }
 
     fun accusiToggleLabel(lang: GameLanguage): String = when (lang) {
