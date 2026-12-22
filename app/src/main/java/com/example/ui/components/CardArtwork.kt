@@ -180,11 +180,17 @@ fun CartaLungaView(
                             fontFamily = DisplaySerif,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = when {
-                                cornerLabel.length >= 2 && compact -> 9.5.sp
+                                cornerLabel.length >= 6 -> 6.0.sp
+                                cornerLabel.length >= 4 -> 6.8.sp
+                                cornerLabel.length >= 2 && compact -> 8.5.sp
                                 compact -> 11.sp
                                 else -> 12.sp
                             },
-                            lineHeight = 11.sp
+                            lineHeight = when {
+                                cornerLabel.length >= 6 -> 7.sp
+                                cornerLabel.length >= 4 -> 8.sp
+                                else -> 11.sp
+                            }
                         )
                     }
                     if (!isTrionfo) {
@@ -208,12 +214,13 @@ fun CartaLungaView(
                     }
                 }
 
-                // 3. Prominent French-Tarot-style bottom banner strip (anchored cleanly at bottom)
+                // 3. Prominent bottom banner strip (anchored cleanly at bottom, full words without abbreviations)
                 val bottomName = when {
+                    card.isMoro -> "MORO"
                     isTrionfo -> card.traditionalName.uppercase()
                     card.courtRank == CourtRank.RE -> "RE"
                     card.courtRank == CourtRank.REGINA -> "REGINA"
-                    card.courtRank == CourtRank.CAVALLO -> "CAV."
+                    card.courtRank == CourtRank.CAVALLO -> "CAVALIERE"
                     card.courtRank == CourtRank.FANTE -> "FANTE"
                     card.courtRank == CourtRank.ASSO -> "ASSO"
                     else -> when (card.suit) {
@@ -226,20 +233,21 @@ fun CartaLungaView(
                 }
                 val bannerFontSize = if (compact) {
                     when {
-                        bottomName.length >= 10 -> 5.0.sp
-                        bottomName.length >= 9 -> 5.4.sp
-                        bottomName.length >= 8 -> 5.8.sp
-                        bottomName.length >= 7 -> 6.1.sp
-                        else -> 6.5.sp
+                        bottomName.length >= 10 -> 4.5.sp
+                        bottomName.length >= 9 -> 4.8.sp
+                        bottomName.length >= 8 -> 5.2.sp
+                        bottomName.length >= 7 -> 5.6.sp
+                        else -> 6.3.sp
                     }
                 } else {
                     when {
-                        bottomName.length >= 10 -> 6.6.sp
-                        bottomName.length >= 9 -> 7.0.sp
-                        else -> 7.8.sp
+                        bottomName.length >= 10 -> 5.8.sp
+                        bottomName.length >= 9 -> 6.2.sp
+                        bottomName.length >= 8 -> 6.8.sp
+                        else -> 7.6.sp
                     }
                 }
-                val bannerLetterSpacing = if (compact && bottomName.length >= 8) (-0.15).sp else 0.15.sp
+                val bannerLetterSpacing = if (compact && bottomName.length >= 8) (-0.25).sp else if (compact && bottomName.length >= 7) (-0.12).sp else 0.10.sp
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

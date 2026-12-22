@@ -139,16 +139,16 @@ fun CarteLungheScreen(
                     ModeAndScorePlaque(
                         state = state,
                         onEmblemTap = viewModel::onTrumpDeckEmblemTapped,
-                        modifier = Modifier.align(Alignment.CenterStart)
+                        modifier = Modifier.align(Alignment.TopStart)
                     )
                     SeatPlaque(
                         shortLabel = "N",
                         isDealer = state.dealer == PlayerSeat.NORTH,
                         isActive = state.currentTurn == PlayerSeat.NORTH && state.phase == GamePhase.PLAYING,
-                        primaryStat = "${state.hands[PlayerSeat.NORTH]?.size ?: 0}c",
+                        primaryStat = Localization.cardsCountPlaque(state.hands[PlayerSeat.NORTH]?.size ?: 0, lang),
                         secondaryStat = Localization.teamLabel(Team.NOI, lang),
                         subLabel = Localization.seatName(PlayerSeat.NORTH, lang),
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.align(Alignment.TopCenter)
                     )
                     OsteriaActionPill(
                         state = state,
@@ -157,7 +157,7 @@ fun CarteLungheScreen(
                         onOpenInfo = { viewModel.setShowInfoModal(true) },
                         onOpenHome = viewModel::openModePicker,
                         onRequestExit = { viewModel.setShowExitConfirm(true) },
-                        modifier = Modifier.align(Alignment.CenterEnd)
+                        modifier = Modifier.align(Alignment.TopEnd)
                     )
                 }
 
@@ -173,7 +173,7 @@ fun CarteLungheScreen(
                         isDealer = state.dealer == PlayerSeat.WEST,
                         isActive = (state.currentTurn == PlayerSeat.WEST && state.phase == GamePhase.PLAYING) ||
                             (state.phase == GamePhase.DEALING && state.dealingTargetSeat == PlayerSeat.WEST),
-                        primaryStat = "${state.hands[PlayerSeat.WEST]?.size ?: 0}c",
+                        primaryStat = Localization.cardsCountPlaque(state.hands[PlayerSeat.WEST]?.size ?: 0, lang),
                         secondaryStat = Localization.teamLabel(Team.LORO, lang),
                         subLabel = Localization.seatName(PlayerSeat.WEST, lang),
                         modifier = Modifier.align(Alignment.CenterStart)
@@ -184,11 +184,56 @@ fun CarteLungheScreen(
                         isDealer = state.dealer == PlayerSeat.EAST,
                         isActive = (state.currentTurn == PlayerSeat.EAST && state.phase == GamePhase.PLAYING) ||
                             (state.phase == GamePhase.DEALING && state.dealingTargetSeat == PlayerSeat.EAST),
-                        primaryStat = "${state.hands[PlayerSeat.EAST]?.size ?: 0}c",
+                        primaryStat = Localization.cardsCountPlaque(state.hands[PlayerSeat.EAST]?.size ?: 0, lang),
                         secondaryStat = Localization.teamLabel(Team.LORO, lang),
                         subLabel = Localization.seatName(PlayerSeat.EAST, lang),
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
+
+                    // Side status chip (Matto debt OR announced combinations) placed on the bottom-left side
+                    val mattoDebt = state.mattoDebtTeam
+                    if (mattoDebt != null && state.phase == GamePhase.PLAYING) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 2.dp, bottom = 2.dp)
+                                .background(BolognaCrimson.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
+                                .border(0.8.dp, BrassGold, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .testTag("matto_debt_chip")
+                        ) {
+                            Text(
+                                text = Localization.mattoExchangeNote(mattoDebt, lang),
+                                color = IvoryStock,
+                                fontSize = 9.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else if (state.handDeclarations.isNotEmpty() && state.trickNumber <= 2 &&
+                        state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING
+                    ) {
+                        val summary = state.handDeclarations.values.joinToString(" • ") { d ->
+                            val items = d.summary.entries.joinToString(", ") { Localization.combinationName(it, lang) }
+                            "${Localization.seatName(d.seat, lang)}: $items (+${d.summary.totalPoints})"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 2.dp, bottom = 2.dp)
+                                .background(WalnutDark.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
+                                .border(0.8.dp, BrassDark.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = summary,
+                                color = BrassGold,
+                                fontSize = 8.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
 
                     Box(
                         modifier = Modifier
@@ -214,62 +259,7 @@ fun CarteLungheScreen(
                     }
                 }
 
-                // BAND 3: Optional slim status strip (Matto debt OR announced combinations, tricks 1–2)
-                val mattoDebt = state.mattoDebtTeam
-                if (mattoDebt != null && state.phase == GamePhase.PLAYING) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 2.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(BolognaCrimson.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
-                                .border(0.8.dp, BrassGold, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                .testTag("matto_debt_chip")
-                        ) {
-                            Text(
-                                text = Localization.mattoExchangeNote(mattoDebt, lang),
-                                color = IvoryStock,
-                                fontSize = 9.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                } else if (state.handDeclarations.isNotEmpty() && state.trickNumber <= 2 &&
-                    state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING
-                ) {
-                    val summary = state.handDeclarations.values.joinToString(" • ") { d ->
-                        val items = d.summary.entries.joinToString(", ") { Localization.combinationName(it, lang) }
-                        "${Localization.seatName(d.seat, lang)}: $items (+${d.summary.totalPoints})"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 2.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(WalnutDark.copy(alpha = 0.84f), RoundedCornerShape(6.dp))
-                                .border(0.8.dp, BrassDark.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 9.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = summary,
-                                color = BrassGold,
-                                fontSize = 9.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                // BAND 4: Dedicated non-overlapping South Action Bar
+                // BAND 3: Dedicated non-overlapping South Action Bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -282,7 +272,7 @@ fun CarteLungheScreen(
                         isDealer = state.dealer == PlayerSeat.SOUTH,
                         isActive = isSouthTurn || isSouthDiscard || isSouthCut || isSouthDeclare,
                         primaryStat = "${state.noiTricksWon}/${state.loroTricksWon}",
-                        secondaryStat = "${state.noiMatchPoints + state.liveNoiPilePts} pts",
+                        secondaryStat = Localization.pointsPlaque(state.noiMatchPoints + state.liveNoiPilePts, lang),
                         subLabel = Localization.tricksLabelShort(lang)
                     )
 
@@ -729,7 +719,7 @@ private fun ModeAndScorePlaque(
                 lineHeight = 17.sp
             )
             Text(
-                text = "${Localization.dealBadgeForMode(state.dealNumber, state.gameMode, lang)} • T${state.trickNumber}/15",
+                text = "${Localization.dealBadgeForMode(state.dealNumber, state.gameMode, lang)} • ${Localization.trickProgressLabel(state.trickNumber, lang)}",
                 color = IvoryAged.copy(alpha = 0.75f),
                 fontSize = 9.sp
             )
@@ -765,9 +755,9 @@ private fun OsteriaActionPill(
     ) {
         ToolbarLabeledButton(
             icon = OsteriaIcons.Style,
-            label = Localization.toolbarDeckShort(state.cardStyle, lang),
+            label = Localization.toolbarSuitsLabel(lang),
             tint = if (state.cardStyle == CardStyle.FRENCH_PLUS) StatusOkLight else BrassGold,
-            contentDescription = Localization.cardStyleLabel(state.cardStyle, lang),
+            contentDescription = Localization.toolbarSuitsLabel(lang),
             testTag = "card_style_toggle",
             onClick = onToggleCardStyle
         )
@@ -982,7 +972,6 @@ private fun CenterTrickArena(
     val lang = state.language
     val playBySeat = state.currentTrick.associateBy { it.seat }
     val banner = state.trickResolvingBanner
-    val isSouthTurn = state.phase == GamePhase.PLAYING && state.currentTurn == PlayerSeat.SOUTH
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (banner != null) {
@@ -1002,40 +991,16 @@ private fun CenterTrickArena(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
                 )
             }
-        } else if (state.phase == GamePhase.PLAYING) {
-            val led = state.currentLedSuit
-            val pillText = if (isSouthTurn) {
-                Localization.yourTurnPrompt(led, lang)
-            } else {
-                if (led != null) "${Localization.suitName(led, lang)} • ${Localization.seatName(state.currentTurn, lang)}"
-                else "${Localization.seatName(state.currentTurn, lang)}..."
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .background(WalnutDark.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
-                    .border(1.dp, if (isSouthTurn) BrassGold.copy(alpha = 0.85f) else BrassDark.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = pillText,
-                    color = if (isSouthTurn) BrassGold else IvoryAged,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
         }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 24.dp),
+        Box(
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            val effH = (maxHeight * 0.78f).coerceIn(58.dp, cardH)
-            val effW = effH / 2f
-            val vertOffset = effH * 0.14f
-            val horizOffset = effW * 1.32f
+            val effW = 50.dp
+            val effH = 100.dp
+            val vertOffset = 24.dp
+            val horizOffset = 42.dp
 
             playBySeat[PlayerSeat.NORTH]?.let { play ->
                 CartaLungaView(
@@ -1043,7 +1008,7 @@ private fun CenterTrickArena(
                     width = effW,
                     height = effH,
                     highlighted = banner?.winner == PlayerSeat.NORTH,
-                    compact = true,
+                    compact = false,
                     cardStyle = state.cardStyle,
                     modifier = Modifier
                         .offset(y = -vertOffset)
@@ -1056,10 +1021,10 @@ private fun CenterTrickArena(
                     width = effW,
                     height = effH,
                     highlighted = banner?.winner == PlayerSeat.WEST,
-                    compact = true,
+                    compact = false,
                     cardStyle = state.cardStyle,
                     modifier = Modifier
-                        .offset(x = -horizOffset, y = 2.dp)
+                        .offset(x = -horizOffset)
                         .clickable { onInspectCard(play.card) }
                 )
             }
@@ -1069,10 +1034,10 @@ private fun CenterTrickArena(
                     width = effW,
                     height = effH,
                     highlighted = banner?.winner == PlayerSeat.EAST,
-                    compact = true,
+                    compact = false,
                     cardStyle = state.cardStyle,
                     modifier = Modifier
-                        .offset(x = horizOffset, y = 2.dp)
+                        .offset(x = horizOffset)
                         .clickable { onInspectCard(play.card) }
                 )
             }
@@ -1082,7 +1047,7 @@ private fun CenterTrickArena(
                     width = effW,
                     height = effH,
                     highlighted = banner?.winner == PlayerSeat.SOUTH,
-                    compact = true,
+                    compact = false,
                     cardStyle = state.cardStyle,
                     modifier = Modifier
                         .offset(y = vertOffset)
@@ -1114,10 +1079,12 @@ private fun SouthHandSingleRow(
         state.dealer == PlayerSeat.SOUTH
     val isSouthTurn = state.phase == GamePhase.PLAYING &&
         state.currentTurn == PlayerSeat.SOUTH
+    val isSouthDeclare = state.phase == GamePhase.DECLARING &&
+        state.pendingSouthDeclaration != null
 
     val cardW = 50.dp
     val cardH = 100.dp
-    val containerH = cardH + 14.dp
+    val containerH = cardH + 16.dp
 
     if (hand.isEmpty()) {
         Spacer(modifier = Modifier.fillMaxWidth().height(containerH))
@@ -1167,12 +1134,16 @@ private fun SouthHandSingleRow(
                         cursorX += effectiveGap
                     }
                 }
+                val isDeclaredCombo = card.id in state.southCombinationCardIds
                 val isLegal = card.id in legalIds
-                val isSelected = card.id in selectedIds
+                val isSelected = (card.id in selectedIds) || (isSouthDeclare && isDeclaredCombo)
+                val isHighlighted = (isLegal && (isSouthTurn || isSouthDiscard)) || (isSouthDeclare && isDeclaredCombo)
+                val isDimmed = ((isSouthTurn || isSouthDiscard) && !isLegal) ||
+                    (isSouthDeclare && !isDeclaredCombo && state.southCombinationCardIds.isNotEmpty())
                 val liftY by animateDpAsState(
                     targetValue = when {
-                        isSelected -> (-10).dp
-                        isLegal && (isSouthTurn || isSouthDiscard) -> (-5).dp
+                        isSelected -> (-12).dp
+                        isHighlighted -> (-6).dp
                         else -> 0.dp
                     },
                     animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
@@ -1182,9 +1153,9 @@ private fun SouthHandSingleRow(
                     card = card,
                     width = cardW,
                     height = cardH,
-                    highlighted = isLegal && (isSouthTurn || isSouthDiscard),
+                    highlighted = isHighlighted,
                     selected = isSelected,
-                    dimmed = (isSouthTurn || isSouthDiscard) && !isLegal,
+                    dimmed = isDimmed,
                     compact = true,
                     cardStyle = state.cardStyle,
                     modifier = Modifier

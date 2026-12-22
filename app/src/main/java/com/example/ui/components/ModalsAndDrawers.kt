@@ -167,9 +167,11 @@ fun ModePickerOverlay(
                             lineHeight = 28.sp
                         )
                         Text(
-                            text = Localization.chooseModePrompt(lang),
-                            color = IvoryAged.copy(alpha = 0.8f),
-                            fontSize = 11.sp
+                            text = Localization.chooseModePrompt(lang).uppercase(),
+                            color = IvoryAged.copy(alpha = 0.78f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.6.sp
                         )
                     }
 
@@ -251,7 +253,7 @@ fun ModePickerOverlay(
                         ) {
                             BotDifficulty.entries.forEach { diff ->
                                 val active = state.difficulty == diff
-                                Column(
+                                Box(
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
                                         .clip(RoundedCornerShape(6.dp))
@@ -259,22 +261,13 @@ fun ModePickerOverlay(
                                         .clickable { onSelectDifficulty(diff) }
                                         .padding(horizontal = 9.dp, vertical = 4.dp)
                                         .testTag("diff_${diff.name.lowercase()}"),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = Localization.difficultyLabel(diff, lang),
                                         color = if (active) SepiaInk else IvoryStock,
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        lineHeight = 12.sp,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = Localization.difficultyShortHint(diff, lang),
-                                        color = if (active) SepiaInk.copy(alpha = 0.78f) else IvoryAged.copy(alpha = 0.65f),
-                                        fontSize = 8.sp,
-                                        lineHeight = 9.5.sp,
                                         maxLines = 1
                                     )
                                 }
@@ -325,11 +318,6 @@ fun ModePickerOverlay(
                         }
                     }
                 }
-                Text(
-                    text = Localization.easterEggHintNote(lang),
-                    color = IvoryAged.copy(alpha = 0.65f),
-                    fontSize = 9.5.sp
-                )
             }
         }
     }

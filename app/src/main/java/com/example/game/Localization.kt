@@ -163,13 +163,28 @@ object Localization {
         }
     }
 
-    fun toolbarDeckShort(style: CardStyle, lang: GameLanguage): String = when (style) {
-        CardStyle.BOLOGNESE_MAMLUK -> "Bologn."
-        CardStyle.FRENCH_PLUS -> when (lang) {
-            GameLanguage.EN -> "French+"
-            GameLanguage.FR -> "Franç.+"
-            GameLanguage.IT -> "Franc.+"
-        }
+    fun toolbarSuitsLabel(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Suits"
+        GameLanguage.FR -> "Enseignes"
+        GameLanguage.IT -> "Semi"
+    }
+
+    fun trickProgressLabel(trick: Int, lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Trick $trick of 15"
+        GameLanguage.FR -> "Levée $trick sur 15"
+        GameLanguage.IT -> "Presa $trick di 15"
+    }
+
+    fun cardsCountPlaque(count: Int, lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "$count cards"
+        GameLanguage.FR -> "$count cartes"
+        GameLanguage.IT -> "$count carte"
+    }
+
+    fun pointsPlaque(pts: Int, lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "$pts points"
+        GameLanguage.FR -> "$pts points"
+        GameLanguage.IT -> "$pts punti"
     }
 
     fun toolbarRulesShort(lang: GameLanguage): String = when (lang) {
@@ -286,14 +301,14 @@ object Localization {
 
     fun modeSubtitle(mode: GameMode, lang: GameLanguage): String = when (mode) {
         GameMode.QUATTRO_SCARTATE -> when (lang) {
-            GameLanguage.EN -> "Official rules • 4 deals (one per dealer) • highest total wins"
-            GameLanguage.FR -> "Règles officielles • 4 donnes • meilleur total"
-            GameLanguage.IT -> "Regolamento ufficiale • 4 smazzate • vince chi fa più punti"
+            GameLanguage.EN -> "4 deals (one per dealer) • highest total wins"
+            GameLanguage.FR -> "4 donnes (une par donneur) • meilleur total"
+            GameLanguage.IT -> "4 smazzate • vince chi fa più punti"
         }
         GameMode.OTTOCENTO -> when (lang) {
-            GameLanguage.EN -> "Official rules • first team to 800 points"
-            GameLanguage.FR -> "Règles officielles • première équipe à 800 pts"
-            GameLanguage.IT -> "Regolamento ufficiale • vince chi arriva per primo a 800"
+            GameLanguage.EN -> "First team to 800 points"
+            GameLanguage.FR -> "Première équipe à 800 points"
+            GameLanguage.IT -> "Vince chi arriva per primo a 800"
         }
     }
 
@@ -418,7 +433,11 @@ object Localization {
             GameLanguage.FR -> "Calme"
             GameLanguage.IT -> "Calmo"
         }
-        GameSpeed.OSTERIA -> "Osteria"
+        GameSpeed.OSTERIA -> when (lang) {
+            GameLanguage.EN -> "Normal"
+            GameLanguage.FR -> "Normal"
+            GameLanguage.IT -> "Normale"
+        }
         GameSpeed.FAST -> when (lang) {
             GameLanguage.EN -> "Fast"
             GameLanguage.FR -> "Rapide"

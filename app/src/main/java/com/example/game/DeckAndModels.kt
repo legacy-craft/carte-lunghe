@@ -105,18 +105,18 @@ data class TarocchinoCard(
     val isProtectedFromDiscard: Boolean
         get() = isTarocco || courtRank == CourtRank.RE
 
-    /** Short, unambiguous top-left corner index designed for smartphone landscape overlap. */
+    /** Clear, unambiguous top-left corner index designed for smartphone landscape overlap. */
     val shortCornerLabel: String
         get() = when {
             suit == Suit.TRIONFI -> when {
-                isMatto -> "Ma"
+                isMatto -> "Matto"
                 printedNumber != null -> printedNumber.toString()
-                trionfoKind == TrionfoKind.ANGELO -> "An"
-                trionfoKind == TrionfoKind.MONDO -> "Md"
-                trionfoKind == TrionfoKind.SOLE -> "So"
-                trionfoKind == TrionfoKind.LUNA -> "Lu"
-                trionfoKind == TrionfoKind.BEGATO -> "Bg"
-                isMoro -> "Mo"
+                trionfoKind == TrionfoKind.ANGELO -> "Angelo"
+                trionfoKind == TrionfoKind.MONDO -> "Mondo"
+                trionfoKind == TrionfoKind.SOLE -> "Sole"
+                trionfoKind == TrionfoKind.LUNA -> "Luna"
+                trionfoKind == TrionfoKind.BEGATO -> "Bégato"
+                isMoro -> "Moro"
                 else -> ""
             }
             else -> when (courtRank) {

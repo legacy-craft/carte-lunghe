@@ -237,6 +237,48 @@ object TarocchinoRules {
         )
     }
 
+    /**
+     * Returns the set of card IDs that form part of the player's valid hand combinations
+     * (Cricche, Sequenze, Grande, Suit Sequences, and wildcards used).
+     */
+    fun identifyCombinationCardIds(cards: List<TarocchinoCard>): Set<String> {
+        val summary = computeCombinations(cards)
+        if (summary.entries.isEmpty()) return emptySet()
+
+        val cardIds = mutableSetOf<String>()
+        val wildcards = cards.filter { it.trionfoKind == TrionfoKind.BEGATO || it.isMatto }
+        var wildcardsUsedCount = 0
+
+        for (entry in summary.entries) {
+            wildcardsUsedCount = maxOf(wildcardsUsedCount, entry.wildcardsUsed.size)
+            when (entry.kind) {
+                "TAROCCHI" -> cardIds += cards.filter { it.isTarocco }.map { it.id }
+                "RE" -> cardIds += cards.filter { it.courtRank == CourtRank.RE }.map { it.id }
+                "REGINA" -> cardIds += cards.filter { it.courtRank == CourtRank.REGINA }.map { it.id }
+                "CAVALLO" -> cardIds += cards.filter { it.courtRank == CourtRank.CAVALLO }.map { it.id }
+                "FANTE" -> cardIds += cards.filter { it.courtRank == CourtRank.FANTE }.map { it.id }
+                "ASSI" -> cardIds += cards.filter { it.courtRank == CourtRank.ASSO }.map { it.id }
+                "MORI" -> cardIds += cards.filter { it.isMoro }.map { it.id }
+                "GRANDE" -> {
+                    cardIds += cards.filter {
+                        it.suit == Suit.TRIONFI && (
+                            it.trionfoKind in listOf(TrionfoKind.ANGELO, TrionfoKind.MONDO, TrionfoKind.SOLE, TrionfoKind.LUNA) ||
+                            (it.printedNumber != null && it.printedNumber in 5..16)
+                        )
+                    }.map { it.id }
+                }
+                "DENARI" -> cardIds += cards.filter { it.suit == Suit.DENARI && it.courtRank != CourtRank.NUM }.map { it.id }
+                "COPPE" -> cardIds += cards.filter { it.suit == Suit.COPPE && it.courtRank != CourtRank.NUM }.map { it.id }
+                "SPADE" -> cardIds += cards.filter { it.suit == Suit.SPADE && it.courtRank != CourtRank.NUM }.map { it.id }
+                "BASTONI" -> cardIds += cards.filter { it.suit == Suit.BASTONI && it.courtRank != CourtRank.NUM }.map { it.id }
+            }
+        }
+        if (wildcardsUsedCount > 0) {
+            cardIds += wildcards.take(wildcardsUsedCount).map { it.id }
+        }
+        return cardIds
+    }
+
     private fun computeGrandeSequence(
         cards: List<TarocchinoCard>,
         wcNames: List<String>

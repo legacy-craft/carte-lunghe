@@ -57,6 +57,7 @@ data class GameUiState(
     val loroTricksWon: Int = 0,
     val handDeclarations: Map<PlayerSeat, PlayerHandDeclaration> = emptyMap(),
     val pendingSouthDeclaration: CombinationSummary? = null,
+    val southCombinationCardIds: Set<String> = emptySet(),
     val noiMatchPoints: Int = 0,
     val loroMatchPoints: Int = 0,
     val dealHistory: List<DealScoreBreakdown> = emptyList(),
@@ -355,6 +356,7 @@ class CarteLungheViewModel : ViewModel() {
                 loroTricksWon = 0,
                 handDeclarations = emptyMap(),
                 pendingSouthDeclaration = null,
+                southCombinationCardIds = emptySet(),
                 latestDealBreakdown = null,
                 seenCardIds = emptySet(),
                 voidSuits = PlayerSeat.entries.associateWith { emptySet() },
@@ -535,6 +537,7 @@ class CarteLungheViewModel : ViewModel() {
         }
         val southSummary = TarocchinoRules.computeCombinations(updatedHands[PlayerSeat.SOUTH].orEmpty())
         if (southSummary.totalPoints > 0) {
+            val southComboIds = TarocchinoRules.identifyCombinationCardIds(updatedHands[PlayerSeat.SOUTH].orEmpty())
             _uiState.update {
                 it.copy(
                     hands = updatedHands,
@@ -542,6 +545,7 @@ class CarteLungheViewModel : ViewModel() {
                     dealerMonte = discards,
                     handDeclarations = declarations,
                     pendingSouthDeclaration = southSummary,
+                    southCombinationCardIds = southComboIds,
                     currentTurn = firstLeader,
                     phase = GamePhase.DECLARING
                 )
@@ -554,6 +558,7 @@ class CarteLungheViewModel : ViewModel() {
                     dealerMonte = discards,
                     handDeclarations = declarations,
                     pendingSouthDeclaration = null,
+                    southCombinationCardIds = emptySet(),
                     currentTurn = firstLeader,
                     phase = GamePhase.PLAYING
                 )
@@ -567,6 +572,7 @@ class CarteLungheViewModel : ViewModel() {
         if (s.phase != GamePhase.DECLARING) return
         val updated = s.handDeclarations.toMutableMap()
         val pending = s.pendingSouthDeclaration
+        val keptComboIds = if (declare) s.southCombinationCardIds else emptySet()
         if (declare && pending != null && pending.totalPoints > 0) {
             updated[PlayerSeat.SOUTH] = PlayerHandDeclaration(PlayerSeat.SOUTH, Team.NOI, pending)
         }
@@ -574,6 +580,7 @@ class CarteLungheViewModel : ViewModel() {
             it.copy(
                 handDeclarations = updated,
                 pendingSouthDeclaration = null,
+                southCombinationCardIds = keptComboIds,
                 phase = GamePhase.PLAYING
             )
         }
