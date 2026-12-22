@@ -163,6 +163,39 @@ object Localization {
         }
     }
 
+    fun toolbarDeckShort(style: CardStyle, lang: GameLanguage): String = when (style) {
+        CardStyle.BOLOGNESE_MAMLUK -> "Bologn."
+        CardStyle.FRENCH_PLUS -> when (lang) {
+            GameLanguage.EN -> "French+"
+            GameLanguage.FR -> "Franç.+"
+            GameLanguage.IT -> "Franc.+"
+        }
+    }
+
+    fun toolbarRulesShort(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Rules"
+        GameLanguage.FR -> "Règles"
+        GameLanguage.IT -> "Regole"
+    }
+
+    fun toolbarMoreShort(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "More"
+        GameLanguage.FR -> "Plus"
+        GameLanguage.IT -> "Altro"
+    }
+
+    fun toolbarAudioShort(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Audio"
+        GameLanguage.FR -> "Audio"
+        GameLanguage.IT -> "Audio"
+    }
+
+    fun onOffLabel(enabled: Boolean, lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> if (enabled) "ON" else "OFF"
+        GameLanguage.FR -> if (enabled) "ON" else "OFF"
+        GameLanguage.IT -> if (enabled) "ON" else "OFF"
+    }
+
     fun suitName(suit: Suit, lang: GameLanguage): String = when (suit) {
         Suit.DENARI -> when (lang) {
             GameLanguage.EN -> "Coins"
@@ -444,12 +477,6 @@ object Localization {
         GameLanguage.EN -> "Dealing cards... ($count/62)"
         GameLanguage.FR -> "Distribution... ($count/62)"
         GameLanguage.IT -> "Distribuzione carte... ($count/62)"
-    }
-
-    fun accusiToggleLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Accusi & combos"
-        GameLanguage.FR -> "Annonces"
-        GameLanguage.IT -> "Accusi e combinazioni"
     }
 
     fun lastTrickLabel(lang: GameLanguage): String = when (lang) {

@@ -30,12 +30,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -44,8 +48,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -146,7 +154,6 @@ fun CarteLungheScreen(
                         state = state,
                         onToggleCardStyle = viewModel::toggleCardStyle,
                         onToggleMute = viewModel::toggleMute,
-                        onToggleAccusi = viewModel::toggleAccusi,
                         onOpenInfo = { viewModel.setShowInfoModal(true) },
                         onOpenHome = viewModel::openModePicker,
                         onRequestExit = { viewModel.setShowExitConfirm(true) },
@@ -232,7 +239,7 @@ fun CarteLungheScreen(
                             )
                         }
                     }
-                } else if (state.accusiEnabled && state.handDeclarations.isNotEmpty() && state.trickNumber <= 2 &&
+                } else if (state.handDeclarations.isNotEmpty() && state.trickNumber <= 2 &&
                     state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING
                 ) {
                     val summary = state.handDeclarations.values.joinToString(" • ") { d ->
@@ -731,14 +738,14 @@ private fun ModeAndScorePlaque(
 }
 
 /**
- * Clean top-right smartphone action pill with one-tap Mamluk / French+ Card Style toggle.
+ * Clean top-right smartphone action pill with clearly labeled actions
+ * and a walnut dropdown menu for secondary toggles (Audio, Accusi, Exit).
  */
 @Composable
 private fun OsteriaActionPill(
     state: GameUiState,
     onToggleCardStyle: () -> Unit,
     onToggleMute: () -> Unit,
-    onToggleAccusi: () -> Unit,
     onOpenInfo: () -> Unit,
     onOpenHome: () -> Unit,
     onRequestExit: () -> Unit,
@@ -746,62 +753,152 @@ private fun OsteriaActionPill(
 ) {
     val lang = state.language
     val shape = RoundedCornerShape(12.dp)
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Row(
         modifier = modifier
             .shadow(4.dp, shape)
-            .background(WalnutDark.copy(alpha = 0.72f), shape)
+            .background(WalnutDark.copy(alpha = 0.78f), shape)
             .border(1.dp, BrassDark.copy(alpha = 0.65f), shape)
-            .padding(horizontal = 3.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onToggleCardStyle, modifier = Modifier.testTag("card_style_toggle")) {
-            Icon(
-                imageVector = OsteriaIcons.Style,
-                contentDescription = Localization.cardStyleLabel(state.cardStyle, lang),
-                tint = if (state.cardStyle == CardStyle.FRENCH_PLUS) StatusOkLight else BrassGold,
-                modifier = Modifier.size(19.dp)
-            )
-        }
-        IconButton(onClick = onToggleMute, modifier = Modifier.testTag("audio_mute_toggle")) {
-            Icon(
-                imageVector = if (state.isMuted) OsteriaIcons.VolumeOff else OsteriaIcons.VolumeUp,
-                contentDescription = Localization.soundLabel(state.isMuted, lang),
-                tint = if (state.isMuted) IvoryStock.copy(alpha = 0.35f) else BrassGold,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        IconButton(onClick = onToggleAccusi, modifier = Modifier.testTag("accusi_toggle")) {
-            Icon(
-                imageVector = OsteriaIcons.Sparkle,
-                contentDescription = Localization.accusiToggleLabel(lang),
-                tint = if (state.accusiEnabled) StatusOkLight else IvoryStock.copy(alpha = 0.35f),
-                modifier = Modifier.size(17.dp)
-            )
-        }
-        IconButton(onClick = onOpenInfo, modifier = Modifier.testTag("info_button")) {
-            Icon(
-                imageVector = OsteriaIcons.MenuBook,
-                contentDescription = Localization.infoTitle(lang),
+        ToolbarLabeledButton(
+            icon = OsteriaIcons.Style,
+            label = Localization.toolbarDeckShort(state.cardStyle, lang),
+            tint = if (state.cardStyle == CardStyle.FRENCH_PLUS) StatusOkLight else BrassGold,
+            contentDescription = Localization.cardStyleLabel(state.cardStyle, lang),
+            testTag = "card_style_toggle",
+            onClick = onToggleCardStyle
+        )
+        ToolbarLabeledButton(
+            icon = OsteriaIcons.MenuBook,
+            label = Localization.toolbarRulesShort(lang),
+            tint = BrassGold,
+            contentDescription = Localization.infoTitle(lang),
+            testTag = "info_button",
+            onClick = onOpenInfo
+        )
+        ToolbarLabeledButton(
+            icon = Icons.Default.Home,
+            label = Localization.homeLabel(lang),
+            tint = IvoryStock,
+            contentDescription = Localization.homeLabel(lang),
+            testTag = "home_modes_button",
+            onClick = onOpenHome
+        )
+        Box {
+            ToolbarLabeledButton(
+                icon = Icons.Default.MoreVert,
+                label = Localization.toolbarMoreShort(lang),
                 tint = BrassGold,
-                modifier = Modifier.size(18.dp)
+                contentDescription = Localization.toolbarMoreShort(lang),
+                testTag = "toolbar_menu_button",
+                onClick = { menuExpanded = true }
             )
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                containerColor = WalnutDark,
+                modifier = Modifier.border(1.dp, BrassDark, RoundedCornerShape(10.dp))
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = Localization.toolbarAudioShort(lang),
+                                color = IvoryStock,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = Localization.onOffLabel(!state.isMuted, lang),
+                                color = if (state.isMuted) IvoryAged.copy(alpha = 0.5f) else StatusOkLight,
+                                fontFamily = LogMono,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (state.isMuted) OsteriaIcons.VolumeOff else OsteriaIcons.VolumeUp,
+                            contentDescription = null,
+                            tint = if (state.isMuted) IvoryAged.copy(alpha = 0.5f) else BrassGold,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
+                    onClick = {
+                        onToggleMute()
+                        menuExpanded = false
+                    },
+                    modifier = Modifier.testTag("audio_mute_toggle")
+                )
+                HorizontalDivider(color = BrassDark.copy(alpha = 0.4f))
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = Localization.exitAppLabel(lang),
+                            color = IvoryAged,
+                            fontSize = 13.sp
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = OsteriaIcons.Power,
+                            contentDescription = null,
+                            tint = IvoryAged.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onRequestExit()
+                    },
+                    modifier = Modifier.testTag("exit_app_button")
+                )
+            }
         }
-        IconButton(onClick = onOpenHome, modifier = Modifier.testTag("home_modes_button")) {
-            Icon(
-                imageVector = Icons.Default.Home,
-                contentDescription = Localization.homeLabel(lang),
-                tint = IvoryStock,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        IconButton(onClick = onRequestExit, modifier = Modifier.testTag("exit_app_button")) {
-            Icon(
-                imageVector = OsteriaIcons.Power,
-                contentDescription = Localization.exitAppLabel(lang),
-                tint = IvoryAged.copy(alpha = 0.85f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    }
+}
+
+@Composable
+private fun ToolbarLabeledButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color,
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 50.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 4.dp)
+            .testTag(testTag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            color = IvoryStock.copy(alpha = 0.92f),
+            fontSize = 8.5.sp,
+            lineHeight = 9.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
 

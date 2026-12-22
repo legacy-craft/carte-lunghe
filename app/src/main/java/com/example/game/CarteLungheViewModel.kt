@@ -30,7 +30,6 @@ data class GameUiState(
     val showEasterEggModal: Boolean = false,
     val language: GameLanguage = GameLanguage.IT,
     val isMuted: Boolean = false,
-    val accusiEnabled: Boolean = true, // Official rules ON by default for BOTH Quattro Scartate & Ottocento
     val showInfoModal: Boolean = false,
     val showLastTrickModal: Boolean = false,
     val inspectedCard: TarocchinoCard? = null,
@@ -97,14 +96,10 @@ data class GameUiState(
         get() = loroPile.sumOf { it.halfPointWeight } / 2
 
     val noiDeclaredBonus: Int
-        get() = if (accusiEnabled) {
-            handDeclarations.values.filter { it.team == Team.NOI }.sumOf { it.summary.totalPoints }
-        } else 0
+        get() = handDeclarations.values.filter { it.team == Team.NOI }.sumOf { it.summary.totalPoints }
 
     val loroDeclaredBonus: Int
-        get() = if (accusiEnabled) {
-            handDeclarations.values.filter { it.team == Team.LORO }.sumOf { it.summary.totalPoints }
-        } else 0
+        get() = handDeclarations.values.filter { it.team == Team.LORO }.sumOf { it.summary.totalPoints }
 
     fun botDifficultyFor(seat: PlayerSeat): BotDifficulty =
         if (difficulty == BotDifficulty.MIXED) {
@@ -173,10 +168,6 @@ class CarteLungheViewModel : ViewModel() {
             audio.isMuted = next
             state.copy(isMuted = next)
         }
-    }
-
-    fun toggleAccusi() {
-        _uiState.update { it.copy(accusiEnabled = !it.accusiEnabled) }
     }
 
     fun setShowInfoModal(show: Boolean) {
@@ -252,7 +243,6 @@ class CarteLungheViewModel : ViewModel() {
                 loroMatchPoints = 0,
                 dealHistory = emptyList(),
                 latestDealBreakdown = null,
-                accusiEnabled = true, // Both Quattro Scartate and Ottocento follow official rules
                 aiThinking = false
             )
         }
@@ -535,22 +525,6 @@ class CarteLungheViewModel : ViewModel() {
         // they belong to dealer's team ONLY if they win >= 1 trick, otherwise to opponents (cappotto).
         val firstLeader = dealer.nextCounterClockwise()
 
-        if (!s.accusiEnabled) {
-            _uiState.update {
-                it.copy(
-                    hands = updatedHands,
-                    selectedDiscards = emptyList(),
-                    dealerMonte = discards,
-                    handDeclarations = emptyMap(),
-                    pendingSouthDeclaration = null,
-                    currentTurn = firstLeader,
-                    phase = GamePhase.PLAYING
-                )
-            }
-            scheduleTurnPump()
-            return
-        }
-
         // Compute pre-trick-1 hand declarations (official Cricche / Criccone / Sequenze)
         val declarations = mutableMapOf<PlayerSeat, PlayerHandDeclaration>()
         for (seat in listOf(PlayerSeat.NORTH, PlayerSeat.EAST, PlayerSeat.WEST)) {
@@ -736,7 +710,7 @@ class CarteLungheViewModel : ViewModel() {
                 lastTrickWinner = outcome.winner.team,
                 noiDeclaredSummary = noiDeclSummary,
                 loroDeclaredSummary = loroDeclSummary,
-                combinationsEnabled = s.accusiEnabled
+                combinationsEnabled = true
             )
             val nextHistory = s.dealHistory + breakdown
             // Official Bolognese rule: match totals accumulate ROUNDED deal totals (nearest 5)

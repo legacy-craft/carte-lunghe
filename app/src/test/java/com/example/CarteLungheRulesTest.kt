@@ -412,9 +412,8 @@ class CarteLungheRulesTest {
     }
 
     @Test
-    fun bothModesDefaultToOfficialRulesEnabled() {
+    fun bothModesDefaultToOfficialBologneseDeck() {
         val state = GameUiState(gameMode = GameMode.QUATTRO_SCARTATE)
-        assertTrue(state.accusiEnabled)
         assertEquals(CardStyle.BOLOGNESE_MAMLUK, state.cardStyle)
     }
 

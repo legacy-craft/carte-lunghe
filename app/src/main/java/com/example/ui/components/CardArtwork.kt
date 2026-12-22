@@ -394,9 +394,9 @@ fun CardEmblemCanvas(
             } else {
                 when (card.suit) {
                     Suit.DENARI -> drawMamlukDenaro(cx, oy, minOf(size.width * 0.45f, size.height * 0.34f) * scale)
-                    Suit.COPPE -> drawMamlukCoppa(cx, oy, tallR * 0.86f * scale)
-                    Suit.SPADE -> drawMamlukScimitar(cx, oy, tallR * 0.96f * scale)
-                    Suit.BASTONI -> drawSmoothPoloBaton(cx, oy, tallR * 0.96f * scale)
+                    Suit.COPPE -> drawMamlukCoppa(cx, oy, tallR * 0.88f * scale, detailed = true)
+                    Suit.SPADE -> drawMamlukScimitar(cx, oy, tallR * 0.96f * scale, detailed = true)
+                    Suit.BASTONI -> drawSmoothPoloBaton(cx, oy, tallR * 0.96f * scale, detailed = true)
                     Suit.TRIONFI -> Unit
                 }
             }
@@ -424,11 +424,12 @@ private fun DrawScope.drawMiniSuitEmblem(
         when (suit) {
             Suit.DENARI -> {
                 drawCircle(BrassGold, radius = r, center = Offset(cx, cy))
-                drawCircle(BolognaCrimson, radius = r * 0.45f, center = Offset(cx, cy))
+                drawCircle(Color(0xFF2E5470), radius = r * 0.68f, center = Offset(cx, cy), style = Stroke(width = 1.0f))
+                drawCircle(BolognaCrimson, radius = r * 0.44f, center = Offset(cx, cy))
             }
-            Suit.COPPE -> drawMamlukCoppa(cx, cy, r)
-            Suit.SPADE -> drawMamlukScimitar(cx, cy, r * 1.05f)
-            Suit.BASTONI -> drawSmoothPoloBaton(cx, cy, r * 1.05f)
+            Suit.COPPE -> drawMamlukCoppa(cx, cy, r * 1.02f, detailed = false)
+            Suit.SPADE -> drawMamlukScimitar(cx, cy, r * 1.12f, detailed = false)
+            Suit.BASTONI -> drawSmoothPoloBaton(cx, cy, r * 1.12f, detailed = false)
             Suit.TRIONFI -> Unit
         }
     }
@@ -483,35 +484,42 @@ private fun DrawScope.drawFrenchClub(cx: Float, cy: Float, r: Float, color: Colo
     drawPath(stem, color)
 }
 
-// --- ORNATE TRADITIONAL BOLOGNESE SUITS (SINGLE LARGE CENTERED EMBLEMS) ---
+// --- AUTHENTIC BOLOGNESE TAROCCHINO SUITS (ORIGINAL VECTOR STYLIZATION) ---
+// Palette inspired by historical Bolognese woodblock decks: crimson, slate-blue, antique gold & olive green.
+
+private val BoloBlue = Color(0xFF2E5470)
+private val BoloBlueLight = Color(0xFF5D8AA8)
+private val BoloGreen = Color(0xFF3E6B42)
 
 private fun DrawScope.drawMamlukDenaro(cx: Float, cy: Float, r: Float) {
-    // Rich golden Bolognese coin medallion with beaded border & 12-ray sunburst rosette
+    // Authentic Bolognese coin: antique gold disk, slate-blue & crimson concentric rings, 8-point sunburst rosette
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(BrassBright, BrassGold, Color(0xFF9F6B14)),
-            center = Offset(cx - r * 0.2f, cy - r * 0.22f),
+            center = Offset(cx - r * 0.18f, cy - r * 0.22f),
             radius = r * 1.25f
         ),
         radius = r,
         center = Offset(cx, cy)
     )
     drawCircle(SepiaInk, radius = r, center = Offset(cx, cy), style = Stroke(width = 1.6f))
-    // Outer beaded pearl ring
-    val beadCount = 16
+    // Outer slate-blue beaded ring (echoing Bolognese coins on court cards)
+    drawCircle(BoloBlue, radius = r * 0.84f, center = Offset(cx, cy), style = Stroke(width = (r * 0.14f).coerceAtLeast(1.4f)))
+    val beadCount = 12
     for (i in 0 until beadCount) {
         val a = i * (2.0 * Math.PI / beadCount)
-        val bx = cx + (cos(a) * r * 0.86f).toFloat()
-        val by = cy + (sin(a) * r * 0.86f).toFloat()
-        drawCircle(SepiaInk.copy(alpha = 0.75f), radius = (r * 0.055f).coerceAtLeast(0.8f), center = Offset(bx, by))
+        val bx = cx + (cos(a) * r * 0.84f).toFloat()
+        val by = cy + (sin(a) * r * 0.84f).toFloat()
+        drawCircle(IvoryStock, radius = (r * 0.048f).coerceAtLeast(0.7f), center = Offset(bx, by))
     }
-    drawCircle(IvoryStock, radius = r * 0.74f, center = Offset(cx, cy))
-    drawCircle(BolognaCrimson, radius = r * 0.74f, center = Offset(cx, cy), style = Stroke(width = 1.4f))
-    // 12-point crimson & gold compass rosette
+    // Inner ivory field + crimson ring
+    drawCircle(IvoryStock, radius = r * 0.68f, center = Offset(cx, cy))
+    drawCircle(BolognaCrimson, radius = r * 0.68f, center = Offset(cx, cy), style = Stroke(width = (r * 0.10f).coerceAtLeast(1.2f)))
+    // 8-point Bolognese crimson & gold compass star (Stella-inspired)
     val star = Path()
-    for (i in 0 until 24) {
-        val a = i * Math.PI / 12.0 - Math.PI / 2.0
-        val rad = if (i % 2 == 0) r * 0.68f else r * 0.29f
+    for (i in 0 until 16) {
+        val a = i * Math.PI / 8.0 - Math.PI / 2.0
+        val rad = if (i % 2 == 0) r * 0.60f else r * 0.26f
         val x = cx + (cos(a) * rad).toFloat()
         val y = cy + (sin(a) * rad).toFloat()
         if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
@@ -519,44 +527,67 @@ private fun DrawScope.drawMamlukDenaro(cx: Float, cy: Float, r: Float) {
     star.close()
     drawPath(star, BolognaCrimson)
     drawPath(star, SepiaInk, style = Stroke(width = 0.9f, join = StrokeJoin.Round))
-    // Inner gilded floral ring & ivory boss
-    drawCircle(BrassGold, radius = r * 0.30f, center = Offset(cx, cy))
-    drawCircle(SepiaInk, radius = r * 0.30f, center = Offset(cx, cy), style = Stroke(width = 1.0f))
-    drawCircle(IvoryStock, radius = r * 0.14f, center = Offset(cx, cy))
-    drawCircle(BolognaCrimson, radius = r * 0.07f, center = Offset(cx, cy))
+    // Central gilded rosette boss
+    drawCircle(BrassBright, radius = r * 0.28f, center = Offset(cx, cy))
+    drawCircle(SepiaInk, radius = r * 0.28f, center = Offset(cx, cy), style = Stroke(width = 1.0f))
+    drawCircle(BoloBlue, radius = r * 0.12f, center = Offset(cx, cy))
 }
 
-private fun DrawScope.drawMamlukCoppa(cx: Float, cy: Float, r: Float) {
-    // Tall ornate Bolognese Renaissance chalice / standing goblet
+private fun DrawScope.drawMamlukCoppa(cx: Float, cy: Float, r: Float, detailed: Boolean = true) {
+    // Authentic Bolognese crimson-and-gold Renaissance chalice flanked by subtle olive-green sprigs
     val bowlW = r * 0.56f
-    val bowlTop = cy - r * 0.86f
-    val bowlMid = cy - r * 0.12f
-    val neckY = cy + r * 0.12f
-    val baseY = cy + r * 0.88f
+    val bowlTop = cy - r * 0.72f
+    val bowlMid = cy - r * 0.08f
+    val neckY = cy + r * 0.16f
+    val baseY = cy + r * 0.86f
 
-    // Decorative curved scroll ears on rim
-    val leftEar = Path().apply {
-        moveTo(cx - bowlW * 0.92f, bowlTop + r * 0.20f)
-        cubicTo(cx - bowlW * 1.25f, bowlTop + r * 0.18f, cx - bowlW * 1.22f, bowlMid - r * 0.10f, cx - bowlW * 0.66f, bowlMid - r * 0.04f)
+    if (detailed) {
+        // Subtle green Bolognese laurel sprigs framing the pedestal
+        for (dir in listOf(-1f, 1f)) {
+            val sprig = Path().apply {
+                moveTo(cx + dir * r * 0.18f, cy + r * 0.42f)
+                quadraticTo(cx + dir * r * 0.62f, cy + r * 0.24f, cx + dir * r * 0.70f, cy - r * 0.12f)
+            }
+            drawPath(sprig, BoloGreen, style = Stroke(width = (r * 0.06f).coerceAtLeast(1.1f), cap = StrokeCap.Round))
+            // Two tiny paired leaves on each side
+            drawOval(
+                color = BoloGreen,
+                topLeft = Offset(cx + dir * r * 0.50f - r * 0.09f, cy + r * 0.10f),
+                size = Size(r * 0.18f, r * 0.10f)
+            )
+            drawOval(
+                color = BoloGreen,
+                topLeft = Offset(cx + dir * r * 0.60f - r * 0.08f, cy - r * 0.14f),
+                size = Size(r * 0.16f, r * 0.09f)
+            )
+        }
+        // Ornate gilded crown/crest hovering slightly above the rim (like the historic Ace of Cups)
+        val crestY = bowlTop - r * 0.12f
+        val crest = Path().apply {
+            moveTo(cx - bowlW * 0.84f, crestY + r * 0.10f)
+            lineTo(cx - bowlW * 0.72f, crestY - r * 0.10f)
+            lineTo(cx - bowlW * 0.32f, crestY + r * 0.02f)
+            lineTo(cx, crestY - r * 0.16f)
+            lineTo(cx + bowlW * 0.32f, crestY + r * 0.02f)
+            lineTo(cx + bowlW * 0.72f, crestY - r * 0.10f)
+            lineTo(cx + bowlW * 0.84f, crestY + r * 0.10f)
+            close()
+        }
+        drawPath(crest, BrassBright)
+        drawPath(crest, SepiaInk, style = Stroke(width = 1.0f, join = StrokeJoin.Round))
     }
-    val rightEar = Path().apply {
-        moveTo(cx + bowlW * 0.92f, bowlTop + r * 0.20f)
-        cubicTo(cx + bowlW * 1.25f, bowlTop + r * 0.18f, cx + bowlW * 1.22f, bowlMid - r * 0.10f, cx + bowlW * 0.66f, bowlMid - r * 0.04f)
-    }
-    drawPath(leftEar, BrassGold, style = Stroke(width = (r * 0.09f).coerceAtLeast(1.4f), cap = StrokeCap.Round))
-    drawPath(rightEar, BrassGold, style = Stroke(width = (r * 0.09f).coerceAtLeast(1.4f), cap = StrokeCap.Round))
 
-    // Main crimson & gold embossed bowl
+    // Main crimson & gold chalice body
     val cup = Path().apply {
         moveTo(cx - bowlW, bowlTop)
         lineTo(cx + bowlW, bowlTop)
-        cubicTo(cx + bowlW * 0.98f, bowlMid + r * 0.04f, cx + r * 0.18f, neckY - r * 0.05f, cx + r * 0.11f, neckY)
-        lineTo(cx + r * 0.11f, cy + r * 0.56f)
-        cubicTo(cx + r * 0.28f, cy + r * 0.66f, cx + bowlW * 0.86f, cy + r * 0.72f, cx + bowlW * 0.86f, baseY)
-        lineTo(cx - bowlW * 0.86f, baseY)
-        cubicTo(cx - bowlW * 0.86f, cy + r * 0.72f, cx - r * 0.28f, cy + r * 0.66f, cx - r * 0.11f, cy + r * 0.56f)
-        lineTo(cx - r * 0.11f, neckY)
-        cubicTo(cx - r * 0.18f, neckY - r * 0.05f, cx - bowlW * 0.98f, bowlMid + r * 0.04f, cx - bowlW, bowlTop)
+        cubicTo(cx + bowlW * 0.96f, bowlMid + r * 0.04f, cx + r * 0.22f, neckY - r * 0.05f, cx + r * 0.13f, neckY)
+        lineTo(cx + r * 0.13f, cy + r * 0.56f)
+        cubicTo(cx + r * 0.30f, cy + r * 0.65f, cx + bowlW * 0.88f, cy + r * 0.72f, cx + bowlW * 0.88f, baseY)
+        lineTo(cx - bowlW * 0.88f, baseY)
+        cubicTo(cx - bowlW * 0.88f, cy + r * 0.72f, cx - r * 0.30f, cy + r * 0.65f, cx - r * 0.13f, cy + r * 0.56f)
+        lineTo(cx - r * 0.13f, neckY)
+        cubicTo(cx - r * 0.22f, neckY - r * 0.05f, cx - bowlW * 0.96f, bowlMid + r * 0.04f, cx - bowlW, bowlTop)
         close()
     }
     drawPath(
@@ -567,155 +598,243 @@ private fun DrawScope.drawMamlukCoppa(cx: Float, cy: Float, r: Float) {
             endX = cx + bowlW
         )
     )
-    drawPath(cup, SepiaInk, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
+    drawPath(cup, SepiaInk, style = Stroke(width = if (detailed) 1.5f else 0.9f, join = StrokeJoin.Round))
 
-    // Flared gilded rim & ornamental band
+    // Flared gilded rim
     drawRoundRect(
         color = BrassBright,
-        topLeft = Offset(cx - bowlW * 1.04f, bowlTop - r * 0.05f),
-        size = Size(bowlW * 2.08f, r * 0.13f),
-        cornerRadius = CornerRadius(r * 0.06f, r * 0.06f)
+        topLeft = Offset(cx - bowlW * 1.04f, bowlTop - r * 0.04f),
+        size = Size(bowlW * 2.08f, r * 0.12f),
+        cornerRadius = CornerRadius(r * 0.05f, r * 0.05f)
     )
     drawRoundRect(
         color = SepiaInk,
-        topLeft = Offset(cx - bowlW * 1.04f, bowlTop - r * 0.05f),
-        size = Size(bowlW * 2.08f, r * 0.13f),
-        cornerRadius = CornerRadius(r * 0.06f, r * 0.06f),
-        style = Stroke(width = 1.1f)
+        topLeft = Offset(cx - bowlW * 1.04f, bowlTop - r * 0.04f),
+        size = Size(bowlW * 2.08f, r * 0.12f),
+        cornerRadius = CornerRadius(r * 0.05f, r * 0.05f),
+        style = Stroke(width = if (detailed) 1.0f else 0.6f)
     )
-    // Vertical embossing ribs inside the bowl
-    for (dx in listOf(-0.34f, 0f, 0.34f)) {
-        drawLine(
-            color = BrassGold.copy(alpha = 0.65f),
-            start = Offset(cx + bowlW * dx, bowlTop + r * 0.14f),
-            end = Offset(cx + bowlW * dx * 0.45f, bowlMid),
-            strokeWidth = 1.1f,
-            cap = StrokeCap.Round
+    if (detailed) {
+        // Slate-blue & gold heraldic collar across the bowl
+        drawRect(
+            color = BoloBlue,
+            topLeft = Offset(cx - bowlW * 0.86f, bowlTop + r * 0.22f),
+            size = Size(bowlW * 1.72f, r * 0.12f)
         )
-    }
-    // Mid brass collar band
-    drawLine(BrassBright, Offset(cx - bowlW * 0.80f, bowlTop + r * 0.30f), Offset(cx + bowlW * 0.80f, bowlTop + r * 0.30f), strokeWidth = 2.0f)
-    // Sculpted baluster knop on the stem
-    drawOval(
-        color = BrassGold,
-        topLeft = Offset(cx - r * 0.22f, cy + r * 0.24f),
-        size = Size(r * 0.44f, r * 0.22f)
-    )
-    drawOval(
-        color = SepiaInk,
-        topLeft = Offset(cx - r * 0.22f, cy + r * 0.24f),
-        size = Size(r * 0.44f, r * 0.22f),
-        style = Stroke(width = 1.1f)
-    )
-    // Domed base trim
-    drawLine(BrassBright, Offset(cx - bowlW * 0.80f, baseY - r * 0.07f), Offset(cx + bowlW * 0.80f, baseY - r * 0.07f), strokeWidth = 2.0f)
-}
-
-private fun DrawScope.drawMamlukScimitar(cx: Float, cy: Float, r: Float) {
-    // Tall ornate ceremonial Bolognese curved sword / scimitar
-    rotate(degrees = 12f, pivot = Offset(cx, cy)) {
-        val blade = Path().apply {
-            moveTo(cx + r * 0.12f, cy - r * 0.96f)
-            cubicTo(cx - r * 0.34f, cy - r * 0.48f, cx - r * 0.32f, cy + r * 0.02f, cx - r * 0.08f, cy + r * 0.34f)
-            lineTo(cx + r * 0.18f, cy + r * 0.34f)
-            cubicTo(cx - r * 0.02f, cy + r * 0.02f, cx + r * 0.04f, cy - r * 0.48f, cx + r * 0.12f, cy - r * 0.96f)
-            close()
-        }
-        drawPath(
-            blade,
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color(0xFF607082), Color(0xFFB7C4D1), SteelSword),
-                startX = cx - r * 0.30f,
-                endX = cx + r * 0.20f
-            )
-        )
-        drawPath(blade, SepiaInk, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
-
-        // Engraved central fuller line along blade spine
-        val fuller = Path().apply {
-            moveTo(cx + r * 0.08f, cy - r * 0.72f)
-            quadraticTo(cx - r * 0.12f, cy - r * 0.20f, cx + r * 0.05f, cy + r * 0.26f)
-        }
-        drawPath(fuller, IvoryStock.copy(alpha = 0.72f), style = Stroke(width = 1.2f, cap = StrokeCap.Round))
-
-        // Ornate S-curved brass crossguard with quillon finials
-        val guard = Path().apply {
-            moveTo(cx - r * 0.38f, cy + r * 0.26f)
-            cubicTo(cx - r * 0.24f, cy + r * 0.38f, cx + r * 0.28f, cy + r * 0.30f, cx + r * 0.42f, cy + r * 0.40f)
-        }
-        drawPath(guard, SepiaInk, style = Stroke(width = 5.4f, cap = StrokeCap.Round))
-        drawPath(guard, BrassGold, style = Stroke(width = 3.2f, cap = StrokeCap.Round))
-        drawCircle(BrassBright, radius = r * 0.09f, center = Offset(cx - r * 0.38f, cy + r * 0.26f))
-        drawCircle(BrassBright, radius = r * 0.09f, center = Offset(cx + r * 0.42f, cy + r * 0.40f))
-
-        // Wrapped wine-velvet grip
-        drawLine(SepiaInk, Offset(cx + r * 0.05f, cy + r * 0.35f), Offset(cx + r * 0.05f, cy + r * 0.80f), strokeWidth = 6.2f)
-        drawLine(WineVelvet, Offset(cx + r * 0.05f, cy + r * 0.35f), Offset(cx + r * 0.05f, cy + r * 0.80f), strokeWidth = 4.2f)
-        for (y in listOf(0.45f, 0.56f, 0.67f)) {
-            drawLine(BrassGold, Offset(cx - r * 0.03f, cy + r * y), Offset(cx + r * 0.13f, cy + r * (y + 0.05f)), strokeWidth = 1.2f)
-        }
-
-        // Fluted brass pommel
-        drawCircle(BrassGold, radius = r * 0.15f, center = Offset(cx + r * 0.05f, cy + r * 0.86f))
-        drawCircle(SepiaInk, radius = r * 0.15f, center = Offset(cx + r * 0.05f, cy + r * 0.86f), style = Stroke(width = 1.2f))
-        drawCircle(BrassBright, radius = r * 0.06f, center = Offset(cx + r * 0.02f, cy + r * 0.83f))
-    }
-}
-
-private fun DrawScope.drawSmoothPoloBaton(cx: Float, cy: Float, r: Float) {
-    // Authentic Bolognese "Bastone": TALL, STRAIGHT, SMOOTH ceremonial shaft (ZERO knots!)
-    rotate(degrees = -12f, pivot = Offset(cx, cy)) {
-        val topW = r * 0.17f
-        val botW = r * 0.14f
-        val shaft = Path().apply {
-            moveTo(cx - botW, cy + r * 0.82f)
-            lineTo(cx + botW, cy + r * 0.82f)
-            lineTo(cx + topW, cy - r * 0.82f)
-            quadraticTo(cx, cy - r * 0.96f, cx - topW, cy - r * 0.82f)
-            close()
-        }
-        drawPath(
-            shaft,
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color(0xFF33472A), OliveBaton, Color(0xFF7B9459), OliveBaton, Color(0xFF283721)),
-                startX = cx - topW,
-                endX = cx + topW
-            )
-        )
-        drawPath(shaft, SepiaInk, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
-
-        // Rounded brass finial caps at both ends
+        drawLine(BrassBright, Offset(cx - bowlW * 0.86f, bowlTop + r * 0.22f), Offset(cx + bowlW * 0.86f, bowlTop + r * 0.22f), strokeWidth = 1.4f)
+        drawLine(BrassBright, Offset(cx - bowlW * 0.86f, bowlTop + r * 0.34f), Offset(cx + bowlW * 0.86f, bowlTop + r * 0.34f), strokeWidth = 1.4f)
+        // Golden baluster knop on the stem
         drawOval(
             color = BrassGold,
-            topLeft = Offset(cx - botW * 1.18f, cy + r * 0.78f),
-            size = Size(botW * 2.36f, r * 0.16f)
+            topLeft = Offset(cx - r * 0.24f, cy + r * 0.28f),
+            size = Size(r * 0.48f, r * 0.22f)
         )
         drawOval(
             color = SepiaInk,
-            topLeft = Offset(cx - botW * 1.18f, cy + r * 0.78f),
-            size = Size(botW * 2.36f, r * 0.16f),
-            style = Stroke(width = 1.1f)
+            topLeft = Offset(cx - r * 0.24f, cy + r * 0.28f),
+            size = Size(r * 0.48f, r * 0.22f),
+            style = Stroke(width = 1.0f)
+        )
+        // Domed base trim
+        drawLine(BrassBright, Offset(cx - bowlW * 0.80f, baseY - r * 0.07f), Offset(cx + bowlW * 0.80f, baseY - r * 0.07f), strokeWidth = 1.8f)
+    }
+}
+
+private fun DrawScope.drawMamlukScimitar(cx: Float, cy: Float, r: Float, detailed: Boolean = true) {
+    if (!detailed) {
+        // Crisp mini sword icon for corner index readability
+        rotate(degrees = 14f, pivot = Offset(cx, cy)) {
+            val b = Path().apply {
+                moveTo(cx, cy - r * 0.92f)
+                lineTo(cx + r * 0.16f, cy + r * 0.22f)
+                lineTo(cx - r * 0.16f, cy + r * 0.22f)
+                close()
+            }
+            drawPath(b, BoloBlue)
+            drawLine(BolognaCrimson, Offset(cx - r * 0.42f, cy + r * 0.26f), Offset(cx + r * 0.42f, cy + r * 0.26f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+            drawLine(SepiaInk, Offset(cx, cy + r * 0.26f), Offset(cx, cy + r * 0.82f), strokeWidth = 1.6f, cap = StrokeCap.Round)
+        }
+        return
+    }
+
+    // Authentic Bolognese Spade motif: symmetrical blue-and-crimson curved double arches
+    // crowned by an ornate central collar & a crisp double-pointed vertical blade for instant clarity.
+    val arcR = r * 0.34f
+    val topCenterY = cy - r * 0.56f
+    val botCenterY = cy + r * 0.56f
+    val ringStroke = (r * 0.15f).coerceAtLeast(3.0f)
+
+    for (yc in listOf(topCenterY, botCenterY)) {
+        drawCircle(SepiaInk, radius = arcR, center = Offset(cx, yc), style = Stroke(width = ringStroke + 1.8f))
+        drawCircle(BoloBlue, radius = arcR, center = Offset(cx, yc), style = Stroke(width = ringStroke))
+        // Characteristic crimson heraldic bands on left, right, and outer crown of each ring
+        drawArc(
+            color = BolognaCrimson,
+            startAngle = -20f,
+            sweepAngle = 40f,
+            useCenter = false,
+            topLeft = Offset(cx - arcR, yc - arcR),
+            size = Size(arcR * 2f, arcR * 2f),
+            style = Stroke(width = ringStroke * 0.92f)
+        )
+        drawArc(
+            color = BolognaCrimson,
+            startAngle = 160f,
+            sweepAngle = 40f,
+            useCenter = false,
+            topLeft = Offset(cx - arcR, yc - arcR),
+            size = Size(arcR * 2f, arcR * 2f),
+            style = Stroke(width = ringStroke * 0.92f)
+        )
+    }
+
+    // Crisp central vertical steel-blue double-pointed Bolognese sword spine
+    val blade = Path().apply {
+        moveTo(cx, cy - r * 0.96f)
+        lineTo(cx + r * 0.15f, cy - r * 0.62f)
+        lineTo(cx + r * 0.15f, cy + r * 0.62f)
+        lineTo(cx, cy + r * 0.96f)
+        lineTo(cx - r * 0.15f, cy + r * 0.62f)
+        lineTo(cx - r * 0.15f, cy - r * 0.62f)
+        close()
+    }
+    drawPath(
+        blade,
+        brush = Brush.horizontalGradient(
+            colors = listOf(BoloBlue, BoloBlueLight, IvoryStock, BoloBlueLight, BoloBlue),
+            startX = cx - r * 0.15f,
+            endX = cx + r * 0.15f
+        )
+    )
+    drawPath(blade, SepiaInk, style = Stroke(width = 1.2f, join = StrokeJoin.Round))
+
+    // Small olive-green laurel sprigs flanking the central collar
+    for (dir in listOf(-1f, 1f)) {
+        drawOval(
+            color = BoloGreen,
+            topLeft = Offset(cx + dir * r * 0.34f - r * 0.12f, cy - r * 0.24f),
+            size = Size(r * 0.24f, r * 0.10f)
         )
         drawOval(
-            color = BrassBright,
-            topLeft = Offset(cx - topW * 1.18f, cy - r * 0.94f),
-            size = Size(topW * 2.36f, r * 0.18f)
+            color = BoloGreen,
+            topLeft = Offset(cx + dir * r * 0.34f - r * 0.12f, cy + r * 0.14f),
+            size = Size(r * 0.24f, r * 0.10f)
         )
-        drawOval(
+    }
+
+    // Central ornate Bolognese crown-collar band (gold, crimson & green)
+    val bandW = r * 0.72f
+    val bandH = r * 0.28f
+    drawRoundRect(
+        color = BrassGold,
+        topLeft = Offset(cx - bandW / 2f, cy - bandH / 2f),
+        size = Size(bandW, bandH),
+        cornerRadius = CornerRadius(r * 0.06f, r * 0.06f)
+    )
+    drawRect(
+        color = BolognaCrimson,
+        topLeft = Offset(cx - bandW * 0.44f, cy - bandH * 0.32f),
+        size = Size(bandW * 0.88f, bandH * 0.64f)
+    )
+    drawRect(
+        color = BoloGreen,
+        topLeft = Offset(cx - bandW * 0.40f, cy - bandH * 0.12f),
+        size = Size(bandW * 0.80f, bandH * 0.24f)
+    )
+    drawRoundRect(
+        color = SepiaInk,
+        topLeft = Offset(cx - bandW / 2f, cy - bandH / 2f),
+        size = Size(bandW, bandH),
+        cornerRadius = CornerRadius(r * 0.06f, r * 0.06f),
+        style = Stroke(width = 1.2f)
+    )
+}
+
+private fun DrawScope.drawSmoothPoloBaton(cx: Float, cy: Float, r: Float, detailed: Boolean = true) {
+    // Authentic Bolognese "Bastone": straight ceremonial heraldic staff banded in crimson, slate-blue & gold
+    // with rounded golden finials at BOTH ends and a central green-gold collar (ZERO brown knots!).
+    rotate(degrees = if (detailed) -10f else -14f, pivot = Offset(cx, cy)) {
+        val halfW = r * 0.135f
+        val topY = cy - r * 0.82f
+        val botY = cy + r * 0.82f
+
+        // Smooth cylindrical shaft
+        drawRect(
+            color = BolognaCrimson,
+            topLeft = Offset(cx - halfW, topY),
+            size = Size(halfW * 2f, botY - topY)
+        )
+        // Alternating slate-blue & antique gold heraldic bands (iconic Bolognese baton look)
+        val bands = listOf(
+            -0.62f to BoloBlue,
+            -0.38f to BrassGold,
+            0.38f to BrassGold,
+            0.62f to BoloBlue
+        )
+        for ((yf, col) in bands) {
+            drawRect(
+                color = col,
+                topLeft = Offset(cx - halfW, cy + r * yf - r * 0.09f),
+                size = Size(halfW * 2f, r * 0.18f)
+            )
+        }
+        drawRect(
             color = SepiaInk,
-            topLeft = Offset(cx - topW * 1.18f, cy - r * 0.94f),
-            size = Size(topW * 2.36f, r * 0.18f),
-            style = Stroke(width = 1.1f)
+            topLeft = Offset(cx - halfW, topY),
+            size = Size(halfW * 2f, botY - topY),
+            style = Stroke(width = if (detailed) 1.3f else 0.8f)
         )
 
-        // Three sculpted double-ring gilded ceremonial ferrules (smooth shaft, no knots/leaves)
-        for ((yFrac, wFrac) in listOf(-0.46f to 0.175f, 0f to 0.165f, 0.46f to 0.155f)) {
-            val y = cy + r * yFrac
-            val hw = r * wFrac * 1.12f
-            drawLine(SepiaInk, Offset(cx - hw, y - 2.2f), Offset(cx + hw, y - 2.2f), strokeWidth = 2.6f, cap = StrokeCap.Round)
-            drawLine(BrassBright, Offset(cx - hw, y - 2.2f), Offset(cx + hw, y - 2.2f), strokeWidth = 1.4f, cap = StrokeCap.Round)
-            drawLine(SepiaInk, Offset(cx - hw, y + 2.2f), Offset(cx + hw, y + 2.2f), strokeWidth = 2.6f, cap = StrokeCap.Round)
-            drawLine(BrassGold, Offset(cx - hw, y + 2.2f), Offset(cx + hw, y + 2.2f), strokeWidth = 1.4f, cap = StrokeCap.Round)
+        // Rounded golden bulbous finials at both ends (signature Bolognese numeral baton feature)
+        for (endY in listOf(topY, botY)) {
+            drawOval(
+                color = BrassBright,
+                topLeft = Offset(cx - halfW * 1.52f, endY - r * 0.10f),
+                size = Size(halfW * 3.04f, r * 0.20f)
+            )
+            drawOval(
+                color = SepiaInk,
+                topLeft = Offset(cx - halfW * 1.52f, endY - r * 0.10f),
+                size = Size(halfW * 3.04f, r * 0.20f),
+                style = Stroke(width = if (detailed) 1.2f else 0.7f)
+            )
+        }
+
+        if (detailed) {
+            // Subtle green laurel leaf sprigs flanking the central band (inspired by historic Ace of Batons)
+            for (dir in listOf(-1f, 1f)) {
+                drawOval(
+                    color = BoloGreen,
+                    topLeft = Offset(cx + dir * r * 0.28f - r * 0.11f, cy - r * 0.24f),
+                    size = Size(r * 0.22f, r * 0.10f)
+                )
+                drawOval(
+                    color = BoloGreen,
+                    topLeft = Offset(cx + dir * r * 0.28f - r * 0.11f, cy + r * 0.14f),
+                    size = Size(r * 0.22f, r * 0.10f)
+                )
+            }
+            // Ornate central Bolognese collar band (gold rim, deep blue & green waist)
+            val collarW = r * 0.56f
+            val collarH = r * 0.24f
+            drawRoundRect(
+                color = BrassGold,
+                topLeft = Offset(cx - collarW / 2f, cy - collarH / 2f),
+                size = Size(collarW, collarH),
+                cornerRadius = CornerRadius(r * 0.05f, r * 0.05f)
+            )
+            drawRect(
+                color = BoloGreen,
+                topLeft = Offset(cx - collarW * 0.42f, cy - collarH * 0.26f),
+                size = Size(collarW * 0.84f, collarH * 0.52f)
+            )
+            drawRoundRect(
+                color = SepiaInk,
+                topLeft = Offset(cx - collarW / 2f, cy - collarH / 2f),
+                size = Size(collarW, collarH),
+                cornerRadius = CornerRadius(r * 0.05f, r * 0.05f),
+                style = Stroke(width = 1.2f)
+            )
         }
     }
 }
