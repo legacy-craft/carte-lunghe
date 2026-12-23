@@ -86,14 +86,14 @@ object Localization {
                     GameLanguage.IT -> "l'Amore (5)"
                 }
                 TrionfoKind.MORO_1, TrionfoKind.MORO_2, TrionfoKind.MORO_3, TrionfoKind.MORO_4 -> when (lang) {
-                    GameLanguage.EN -> "Moor (equal rank; 1st wins)"
-                    GameLanguage.FR -> "Maure (rang égal ; 1er gagne)"
-                    GameLanguage.IT -> "Moro (pari grado; vince il 1°)"
+                    GameLanguage.EN -> "Moor (equal rank; first wins)"
+                    GameLanguage.FR -> "Maure (rang égal ; premier gagne)"
+                    GameLanguage.IT -> "Moro (pari grado; vince il primo)"
                 }
                 TrionfoKind.BEGATO -> when (lang) {
-                    GameLanguage.EN -> "Bagatto / Magician (lowest; wildcard)"
+                    GameLanguage.EN -> "Bégato / Magician (lowest; wildcard)"
                     GameLanguage.FR -> "le Bateleur (le plus bas ; joker)"
-                    GameLanguage.IT -> "Bagatto (il più basso; contatore)"
+                    GameLanguage.IT -> "Bégato (il più basso; contatore)"
                 }
                 TrionfoKind.MATTO -> when (lang) {
                     GameLanguage.EN -> "Fool (owner keeps it, owes 1 card)"
@@ -138,15 +138,15 @@ object Localization {
 
     fun cardPairValueLabel(card: TarocchinoCard, lang: GameLanguage): String = if (card.isSpecialHonor) {
         when (lang) {
-            GameLanguage.EN -> "${card.honorValue} pts (paired)"
-            GameLanguage.FR -> "${card.honorValue} pts (en paire)"
-            GameLanguage.IT -> "${card.honorValue} pt (con cartaccia)"
+            GameLanguage.EN -> "${card.honorValue} points (paired)"
+            GameLanguage.FR -> "${card.honorValue} points (en paire)"
+            GameLanguage.IT -> "${card.honorValue} punti (con cartaccia)"
         }
     } else {
         when (lang) {
-            GameLanguage.EN -> "Cartaccia (2 = 1 pt)"
-            GameLanguage.FR -> "Cartaccia (2 = 1 pt)"
-            GameLanguage.IT -> "Cartaccia (2 = 1 pt)"
+            GameLanguage.EN -> "Cartaccia (2 = 1 point)"
+            GameLanguage.FR -> "Cartaccia (2 = 1 point)"
+            GameLanguage.IT -> "Cartaccia (2 = 1 punto)"
         }
     }
 
@@ -203,6 +203,12 @@ object Localization {
         GameLanguage.EN -> "Audio"
         GameLanguage.FR -> "Audio"
         GameLanguage.IT -> "Audio"
+    }
+
+    fun toolbarLanguageShort(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Language"
+        GameLanguage.FR -> "Langue"
+        GameLanguage.IT -> "Lingua"
     }
 
     fun onOffLabel(enabled: Boolean, lang: GameLanguage): String = when (lang) {
@@ -330,12 +336,6 @@ object Localization {
         GameLanguage.IT -> "Modalità"
     }
 
-    fun tapLitCardHint(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Tap a lit card to play"
-        GameLanguage.FR -> "Touchez une carte éclairée"
-        GameLanguage.IT -> "Tocca una carta illuminata"
-    }
-
     fun newMatchForModeBtn(mode: GameMode, lang: GameLanguage): String = when (mode) {
         GameMode.QUATTRO_SCARTATE -> newMatchBtn(lang)
         GameMode.OTTOCENTO -> when (lang) {
@@ -433,7 +433,7 @@ object Localization {
             GameLanguage.FR -> "Calme"
             GameLanguage.IT -> "Calmo"
         }
-        GameSpeed.OSTERIA -> when (lang) {
+        GameSpeed.NORMAL -> when (lang) {
             GameLanguage.EN -> "Normal"
             GameLanguage.FR -> "Normal"
             GameLanguage.IT -> "Normale"
@@ -517,9 +517,9 @@ object Localization {
     }
 
     fun declarePrompt(pts: Int, lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Hand combos: +$pts pts"
-        GameLanguage.FR -> "Annonces en main : +$pts pts"
-        GameLanguage.IT -> "Combinazioni in mano: +$pts pt"
+        GameLanguage.EN -> "Hand combinations: +$pts points"
+        GameLanguage.FR -> "Annonces en main : +$pts points"
+        GameLanguage.IT -> "Combinazioni in mano: +$pts punti"
     }
 
     fun declareCombosBtn(lang: GameLanguage): String = when (lang) {
@@ -566,25 +566,25 @@ object Localization {
             "Guccini & Bologna" to "Inspired by the Bolognese 62-card trick-taking game beloved by Francesco Guccini, who taught American students in Bologna and dreamed of seeing Tarocchino played in New York, London, and Paris.",
             "The 62-Card Deck" to "Shortened from the 78-card Italian tarot pack by removing numerals 2–5 from each suit: four suits of 10 cards (40) plus 22 Trionfi (21 trumps + Matto). Printed numerals appear only on Trionfi 5–16.",
             "Official Modes" to "Both Quattro Scartate (exactly 4 deals, one per dealer) and Ottocento (race to 800 points) follow the exact same official Bolognese rules and scoring.",
-            "Pair Counting (87 + 6 = 93)" to "The 20 honors (Angelo, Mondo, Bégato, Matto, 4 Kings = 5; Queens = 4; Cavaliers = 3; Jacks = 2) score their value when paired with 1 cartaccia; the remaining 22 cartacce pair for 11 pts = 87 card pts + 6 for trick 15 = 93. Deal totals round to the nearest 5.",
+            "Pair Counting (87 + 6 = 93)" to "The 20 honors (Angelo, Mondo, Bégato, Matto, 4 Kings = 5; Queens = 4; Cavaliers = 3; Jacks = 2) score their value when paired with 1 cartaccia; the remaining 22 cartacce pair for 11 points = 87 card points + 6 for trick 15 = 93. Deal totals round to the nearest 5.",
             "Matto & Scartata" to "Matto never wins a trick and stays with its owner, who must give 1 cartaccia in return if opponents won the trick. The dealer's 2-card monte (no Kings or 4 Tarocchi) goes to the dealer's team only if they win at least 1 trick.",
-            "Cricche & Sequenze" to "Declared in hand before trick 1 or scored in captured tricks: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 with 3+ = Criccone) and Sequenze (Assi, Mori, Grande, Suits: 10 pts for 3, +5 each extra; ×2 with 3+). Bégato & Matto act as wildcards."
+            "Cricche & Sequenze" to "Declared in hand before trick 1 or scored in captured tricks: Cricche (Tarocchi 18/36, Kings 17/34, Queens 14/28, Cavaliers 13/26, Jacks 12/24; ×2 with 3+ = Criccone) and Sequenze (Aces, Moors, Grande, Suits: 10 points for 3, +5 each extra; ×2 with 3+). Bégato & Matto act as wildcards."
         )
         GameLanguage.FR -> listOf(
             "Guccini & Bologne" to "Inspiré du jeu bolonais à 62 cartes cher à Francesco Guccini, qui rêvait de voir le Tarocchino joué à New York, Londres et Paris.",
             "Le jeu de 62 cartes" to "Raccourci depuis 78 cartes en retirant les 2–5 de chaque couleur : 4 couleurs de 10 cartes (40) + 22 Trionfi (21 atouts + le Mat). Seuls les atouts 5–16 portent un chiffre.",
-            "Modes officiels" to "Quatre Scartate (4 donnes exactes, une par donneur) et Ottocento (course à 800 pts) suivent les mêmes règles officielles bolognaises.",
-            "Comptage par paires (87 + 6 = 93)" to "20 honneurs (Angelo, Mondo, Bégato, Matto, 4 Rois = 5 ; Dames = 4 ; Cavaliers = 3 ; Valets = 2) comptent avec 1 cartaccia ; les 22 autres cartacce donnent 11 pts = 87 + 6 (dernière levée) = 93. Total arrondi au multiple de 5.",
+            "Modes officiels" to "Quatre Scartate (4 donnes exactes, une par donneur) et Ottocento (course à 800 points) suivent les mêmes règles officielles bolognaises.",
+            "Comptage par paires (87 + 6 = 93)" to "20 honneurs (Angelo, Mondo, Bégato, Matto, 4 Rois = 5 ; Dames = 4 ; Cavaliers = 3 ; Valets = 2) comptent avec 1 cartaccia ; les 22 autres cartacce donnent 11 points = 87 + 6 (dernière levée) = 93. Total arrondi au multiple de 5.",
             "Mat & Scartata" to "Le Mat reste à son joueur mais oblige à rendre 1 cartaccia si l'adversaire gagne la levée. L'écart du donneur (hors Rois et 4 Tarocchi) revient à son équipe seulement si elle fait au moins 1 levée.",
-            "Cricche & Sequenze" to "En main avant la levée 1 ou dans les levées prises : Cricche (Tarocchi 18/36, Rois 17/34, Dames 14/28, Cavaliers 13/26, Valets 12/24 ; ×2 dès 3 = Criccone) et Sequenze (As, Maures, Grande, Couleurs : 10 pts pour 3, +5 par carte ; ×2 dès 3). Bégato et Mat sont jokers."
+            "Cricche & Sequenze" to "En main avant la levée 1 ou dans les levées prises : Cricche (Tarocchi 18/36, Rois 17/34, Dames 14/28, Cavaliers 13/26, Valets 12/24 ; ×2 dès 3 = Criccone) et Sequenze (As, Maures, Grande, Couleurs : 10 points pour 3, +5 par carte ; ×2 dès 3). Bégato et Mat sont jokers."
         )
         GameLanguage.IT -> listOf(
             "Guccini e Bologna" to "Ispirato al gioco bolognese da 62 carte amato da Francesco Guccini, che sognava il Tarocchino giocato a New York, Londra e Parigi.",
-            "Il mazzo da 62 carte" to "Ridotto dalle 78 carte eliminando i 2–5 di ogni seme: quattro semi da 10 carte (40) più 22 Trionfi (21 briscole + Matto). Solo i Trionfi 5–16 hanno il numero stampato.",
+            "Il mazzo da 62 carte" to "Ridotto dalle 78 carte eliminando i 2–5 di ogni seme: quattro semi da 10 carte (40) più 22 Trionfi (21 trionfi + Matto). Solo i Trionfi 5–16 hanno il numero stampato.",
             "Modalità ufficiali" to "Sia Quattro Scartate (esattamente 4 smazzate, una per mazziere) sia Ottocento (sfida agli 800 punti) seguono lo stesso regolamento ufficiale bolognese.",
-            "Conteggio a coppie (87 + 6 = 93)" to "I 20 onori (Angelo, Mondo, Bégato, Matto, 4 Re = 5; Regine = 4; Cavalli = 3; Fanti = 2) valgono abbinati a 1 cartaccia; le altre 22 cartacce danno 11 pt = 87 + 6 (ultima presa) = 93. Totale arrotondato al 5.",
+            "Conteggio a coppie (87 + 6 = 93)" to "I 20 onori (Angelo, Mondo, Bégato, Matto, 4 Re = 5; Regine = 4; Cavalli = 3; Fanti = 2) valgono abbinati a 1 cartaccia; le altre 22 cartacce danno 11 punti = 87 + 6 (ultima presa) = 93. Totale arrotondato al 5.",
             "Matto e Scartata" to "Il Matto resta a chi lo gioca, ma se la presa è degli avversari si deve cedere 1 cartaccia. Il monte del mazziere (niente Re né 4 Tarocchi) va alla sua coppia solo se vince almeno 1 presa.",
-            "Cricche e Sequenze" to "Dichiarate in mano prima della 1ª presa o conteggiate nelle prese fatte: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 da 3 = Criccone) e Sequenze (Assi, Mori, Grande, Semi: 10 pt da 3, +5 ogni carta; ×2 da 3). Bégato e Matto sono contatori."
+            "Cricche e Sequenze" to "Dichiarate in mano prima della prima presa o conteggiate nelle prese fatte: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 da 3 = Criccone) e Sequenze (Assi, Mori, Grande, Semi: 10 punti da 3, +5 ogni carta; ×2 da 3). Bégato e Matto sono contatori."
         )
     }
 
@@ -596,7 +596,7 @@ object Localization {
         }
         "first_moro_tie" -> when (lang) {
             GameLanguage.EN -> "first Moro wins tie"
-            GameLanguage.FR -> "1er Maure gagne l'égalité"
+            GameLanguage.FR -> "premier Maure gagne l'égalité"
             GameLanguage.IT -> "primo Moro vince la parità"
         }
         "only_non_matto" -> when (lang) {
@@ -643,9 +643,9 @@ object Localization {
             GameLanguage.IT -> "Parità!"
         }
         noiWon -> when (lang) {
-            GameLanguage.EN -> "Victory at the Osteria!"
-            GameLanguage.FR -> "Victoire à l'Osteria !"
-            GameLanguage.IT -> "Vittoria all'Osteria!"
+            GameLanguage.EN -> "Victory!"
+            GameLanguage.FR -> "Victoire !"
+            GameLanguage.IT -> "Vittoria!"
         }
         else -> when (lang) {
             GameLanguage.EN -> "Opponents Win the Round"
@@ -667,8 +667,8 @@ object Localization {
     }
 
     fun cardPointsLabel(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Card pts"
-        GameLanguage.FR -> "Pts cartes"
+        GameLanguage.EN -> "Card points"
+        GameLanguage.FR -> "Points cartes"
         GameLanguage.IT -> "Punti carte"
     }
 
@@ -699,7 +699,7 @@ object Localization {
     fun roundedLabel(lang: GameLanguage): String = when (lang) {
         GameLanguage.EN -> "Rounded (5)"
         GameLanguage.FR -> "Arrondi (5)"
-        GameLanguage.IT -> "Arrotond. (5)"
+        GameLanguage.IT -> "Arrotondato (5)"
     }
 
     fun closeLabel(lang: GameLanguage): String = when (lang) {
@@ -742,6 +742,46 @@ object Localization {
         GameLanguage.EN -> "Special"
         GameLanguage.FR -> "Spécial"
         GameLanguage.IT -> "Speciale"
+    }
+
+    fun ottocentoBadge(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "800 POINTS"
+        GameLanguage.FR -> "800 POINTS"
+        GameLanguage.IT -> "800 PUNTI"
+    }
+
+    fun atlasPointsLabel(card: TarocchinoCard, lang: GameLanguage): String = when {
+        card.isMatto -> mattoSpecialAtlasTag(lang)
+        card.isSpecialHonor -> "${card.honorValue} ${if (lang == GameLanguage.IT) "punti" else "points"}"
+        else -> when (lang) {
+            GameLanguage.EN -> "½ point"
+            GameLanguage.FR -> "½ point"
+            GameLanguage.IT -> "½ punto"
+        }
+    }
+
+    fun infoRedSuitOrder(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Red (Coins, Cups): King > Queen > Cavalier > Jack > Ace > 6 > 7 > 8 > 9 > 10"
+        GameLanguage.FR -> "Rouges (Deniers, Coupes) : Roi > Dame > Cavalier > Valet > As > 6 > 7 > 8 > 9 > 10"
+        GameLanguage.IT -> "Rossi (Denari, Coppe): Re > Regina > Cavallo > Fante > Asso > 6 > 7 > 8 > 9 > 10"
+    }
+
+    fun infoBlackSuitOrder(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Black (Swords, Batons): King > Queen > Cavalier > Jack > 10 > 9 > 8 > 7 > 6 > Ace"
+        GameLanguage.FR -> "Noirs (Épées, Bâtons) : Roi > Dame > Cavalier > Valet > 10 > 9 > 8 > 7 > 6 > As"
+        GameLanguage.IT -> "Neri (Spade, Bastoni): Re > Regina > Cavallo > Fante > 10 > 9 > 8 > 7 > 6 > Asso"
+    }
+
+    fun infoTrionfiOrder(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Moors (first wins tie) > Bégato | Matto"
+        GameLanguage.FR -> "Trionfi : Angelo > Mondo > Sole > Luna > 16..5 > 4 Maures (premier gagne) > Bégato | Matto"
+        GameLanguage.IT -> "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Mori (vince il primo) > Bégato | Matto"
+    }
+
+    fun infoScoringFormula(lang: GameLanguage): String = when (lang) {
+        GameLanguage.EN -> "Scoring: 87 card points (pair counting) + 6 last trick = 93 + Cricche & Sequenze → rounded to 5"
+        GameLanguage.FR -> "Décompte : 87 points de cartes (paires) + 6 dernière levée = 93 + Cricche & Sequenze → arrondi à 5"
+        GameLanguage.IT -> "Punteggio: 87 punti carte (a coppie) + 6 ultima presa = 93 + Cricche e Sequenze → arrotondato a 5"
     }
 
     const val ACADEMY_URL = "https://www.tarocchinobolognese.it"

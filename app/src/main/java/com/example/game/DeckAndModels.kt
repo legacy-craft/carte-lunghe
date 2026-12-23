@@ -29,7 +29,15 @@ enum class CardStyle {
 enum class GameLanguage(val code: String, val label: String) {
     EN("EN", "EN"),
     FR("FR", "FR"),
-    IT("IT", "IT")
+    IT("IT", "IT");
+
+    companion object {
+        fun fromSystemLocale(): GameLanguage = when (java.util.Locale.getDefault().language.lowercase()) {
+            "it" -> IT
+            "fr" -> FR
+            else -> EN
+        }
+    }
 }
 
 enum class GameMode(val targetScore: Int?) {
@@ -46,7 +54,7 @@ enum class BotDifficulty {
 
 enum class GameSpeed(val stepDelayMs: Long, val resolveDelayMs: Long, val dealStepMs: Long) {
     CALM(stepDelayMs = 1150L, resolveDelayMs = 1900L, dealStepMs = 52L),
-    OSTERIA(stepDelayMs = 760L, resolveDelayMs = 1400L, dealStepMs = 36L),
+    NORMAL(stepDelayMs = 760L, resolveDelayMs = 1400L, dealStepMs = 36L),
     FAST(stepDelayMs = 340L, resolveDelayMs = 720L, dealStepMs = 16L)
 }
 

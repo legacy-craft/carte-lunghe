@@ -4,9 +4,17 @@
 [![Platform: Android](https://img.shields.io/badge/Platform-Android-3DDC84.svg?logo=android&logoColor=white)](https://developer.android.com)
 [![AI-Assisted](https://img.shields.io/badge/Development-AI--Assisted-8A2BE2.svg)](#license)
 
-An offline Android card game (Kotlin & Jetpack Compose) bringing the traditional **62-card Bolognese Tarocchino** to smartphone landscape in a warm walnut-wood osteria setting.
+An offline Android card game (Kotlin & Jetpack Compose) bringing the traditional **62-card Bolognese Tarocchino** to smartphone landscape in a warm walnut-wood table setting.
 
 Inspired by the historic game championed in Bologna by Francesco Guccini, *Carte Lunghe* follows authentic Bolognese card order, partnership trick-taking rules, and official scoring.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/carte_lunghe_gameplay.png" alt="Gameplay" width="48%" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/carte_lunghe_modes.png" alt="Mode Picker" width="48%" />
+</p>
 
 ## Game Modes
 
@@ -35,8 +43,8 @@ Both modes follow the **exact same official Bolognese rules and scoring** (pair-
   - **Medium**: Partner-aware strategy with remaining-trump counting.
   - **Hard**: Lookahead simulation respecting known void suits and real pair-counting weights.
   - **Mixed**: Randomized distinct difficulty assigned to each AI seat every match.
-- **Realistic Dealing & On-Demand Auto Move**: `SecureRandom` Fisher-Yates shuffle, interactive player deck cut, animated counter-clockwise dealing in traditional **packets of 5** with **Skip**, selectable table pace (*Calm / Osteria / Fast*), and an on-demand **Auto Move** button during your turn.
-- **Clean Osteria Atmosphere & Offline Audio**: Procedural walnut wood table, synthesized PCM audio with mute toggle, full **EN / FR / IT** interface, and a 62-card **Card Atlas** + official **Accademia del Tarocchino Bolognese** link inside the Rules & History modal.
+- **Realistic Dealing & On-Demand Auto Move**: `SecureRandom` Fisher-Yates shuffle, interactive player deck cut, animated counter-clockwise dealing in traditional **packets of 5** with **Skip**, selectable table pace (*Calm / Normal / Fast*), and an on-demand **Auto Move** button during your turn.
+- **Warm Tabletop Atmosphere & Offline Audio**: Procedural walnut wood table, synthesized PCM audio with mute toggle, full **EN / FR / IT** interface, and a 62-card **Card Atlas** + official **Accademia del Tarocchino Bolognese** link inside the Rules & History modal.
 - **Secret Table Peek**: Tap the top-left card emblem **5 times** to inspect all seats' hands, assigned bot difficulties, and the deck's **SHA-256** audit fingerprint.
 
 ## Historical Notes

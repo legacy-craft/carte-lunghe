@@ -16,19 +16,19 @@ import java.security.SecureRandom
 
 data class GameUiState(
     val gameMode: GameMode = GameMode.QUATTRO_SCARTATE,
-    val difficulty: BotDifficulty = BotDifficulty.MIXED,
+    val difficulty: BotDifficulty = BotDifficulty.MEDIUM,
     val cardStyle: CardStyle = CardStyle.BOLOGNESE_MAMLUK,
-    val gameSpeed: GameSpeed = GameSpeed.CALM,
+    val gameSpeed: GameSpeed = GameSpeed.NORMAL,
     val deckFingerprint: String = "",
     val seatDifficulties: Map<PlayerSeat, BotDifficulty> = mapOf(
-        PlayerSeat.NORTH to BotDifficulty.HARD,
+        PlayerSeat.NORTH to BotDifficulty.MEDIUM,
         PlayerSeat.EAST to BotDifficulty.MEDIUM,
-        PlayerSeat.WEST to BotDifficulty.EASY
+        PlayerSeat.WEST to BotDifficulty.MEDIUM
     ),
     val showModePicker: Boolean = true,
     val showExitConfirm: Boolean = false,
     val showEasterEggModal: Boolean = false,
-    val language: GameLanguage = GameLanguage.IT,
+    val language: GameLanguage = GameLanguage.fromSystemLocale(),
     val isMuted: Boolean = false,
     val showInfoModal: Boolean = false,
     val showLastTrickModal: Boolean = false,
@@ -123,7 +123,7 @@ class CarteLungheViewModel : ViewModel() {
     private var lastEasterTapMs = 0L
 
     init {
-        prepareNewMatch(mode = GameMode.QUATTRO_SCARTATE, difficulty = BotDifficulty.MIXED, showPicker = true)
+        prepareNewMatch(mode = GameMode.QUATTRO_SCARTATE, difficulty = BotDifficulty.MEDIUM, showPicker = true)
     }
 
     private fun assignSeatDifficulties(difficulty: BotDifficulty): Map<PlayerSeat, BotDifficulty> {

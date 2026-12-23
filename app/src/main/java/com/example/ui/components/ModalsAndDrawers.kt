@@ -96,7 +96,6 @@ fun ModePickerOverlay(
     onSelectMode: (GameMode) -> Unit,
     onSelectDifficulty: (BotDifficulty) -> Unit,
     onSelectSpeed: (GameSpeed) -> Unit,
-    onSelectLang: (GameLanguage) -> Unit,
     onOpenInfo: () -> Unit,
     onRequestExitApp: () -> Unit,
     onDismissToCurrent: () -> Unit
@@ -123,41 +122,11 @@ fun ModePickerOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .background(SlateLabel.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
-                            .border(1.dp, SlateLabelBorder, RoundedCornerShape(8.dp))
-                            .padding(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        GameLanguage.entries.forEach { l ->
-                            val active = l == lang
-                            Box(
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (active) BrassGold else Color.Transparent)
-                                    .clickable { onSelectLang(l) }
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    .testTag("picker_lang_${l.code.lowercase()}"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = l.label,
-                                    color = if (active) SepiaInk else IvoryStock.copy(alpha = 0.85f),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "Carte Lunghe",
                             color = BrassGold,
@@ -175,7 +144,10 @@ fun ModePickerOverlay(
                         )
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         IconButton(
                             onClick = onOpenInfo,
                             modifier = Modifier.testTag("picker_info_button")
@@ -216,7 +188,7 @@ fun ModePickerOverlay(
                     )
                     ModeChoiceCard(
                         title = Localization.modeName(GameMode.OTTOCENTO, lang),
-                        badge = "800 PTS",
+                        badge = Localization.ottocentoBadge(lang),
                         subtitle = Localization.modeSubtitle(GameMode.OTTOCENTO, lang),
                         cta = Localization.playBtn(lang),
                         isCurrent = state.gameMode == GameMode.OTTOCENTO,
@@ -551,8 +523,10 @@ private fun ModeChoiceCard(
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
-                lineHeight = 22.sp
+                lineHeight = 22.sp,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(6.dp))
             Box(
                 modifier = Modifier
                     .background(BolognaCrimson, RoundedCornerShape(4.dp))
@@ -714,25 +688,25 @@ fun InfoHistoryModal(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "Red (Denari, Coppe): Re > Regina > Cavallo > Fante > Asso > 6 > 7 > 8 > 9 > 10",
+                                    text = Localization.infoRedSuitOrder(lang),
                                     color = BolognaCrimson,
                                     fontFamily = LogMono,
                                     fontSize = 9.sp
                                 )
                                 Text(
-                                    text = "Black (Spade, Bastoni): Re > Regina > Cavallo > Fante > 10 > 9 > 8 > 7 > 6 > Asso",
+                                    text = Localization.infoBlackSuitOrder(lang),
                                     color = SepiaInk,
                                     fontFamily = LogMono,
                                     fontSize = 9.sp
                                 )
                                 Text(
-                                    text = "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Mori (1st wins tie) > Bégato | Matto",
+                                    text = Localization.infoTrionfiOrder(lang),
                                     color = SepiaMuted,
                                     fontFamily = LogMono,
                                     fontSize = 9.sp
                                 )
                                 Text(
-                                    text = "Scoring: 87 card pts (pair counting) + 6 last trick = 93 + Cricche & Sequenze → rounded to 5",
+                                    text = Localization.infoScoringFormula(lang),
                                     color = BolognaCrimson,
                                     fontFamily = LogMono,
                                     fontSize = 9.sp
@@ -900,7 +874,7 @@ private fun DeckAtlasContent(
                     cards.forEach { card ->
                         Column(
                             modifier = Modifier
-                                .width(56.dp)
+                                .width(64.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .clickable { onCardTap(card) }
                                 .padding(bottom = 2.dp),
@@ -917,19 +891,17 @@ private fun DeckAtlasContent(
                             Text(
                                 text = card.traditionalName.substringBefore(" di "),
                                 color = SepiaInk,
-                                fontSize = 8.5.sp,
+                                fontSize = 8.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (card.isMatto) Localization.mattoSpecialAtlasTag(lang)
-                                else if (card.isSpecialHonor) "${card.honorValue} pt"
-                                else "½ pt",
+                                text = Localization.atlasPointsLabel(card, lang),
                                 color = if (card.honorValue >= 4) BolognaCrimson else SepiaMuted,
                                 fontFamily = LogMono,
-                                fontSize = 7.8.sp,
+                                fontSize = 7.6.sp,
                                 maxLines = 1
                             )
                         }
@@ -1291,14 +1263,14 @@ private fun ScoreBreakdownTable(b: DealScoreBreakdown, lang: GameLanguage) {
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("", modifier = Modifier.weight(1.4f))
+            Text("", modifier = Modifier.weight(1.55f))
             Text(
                 Localization.teamLabel(Team.NOI, lang),
                 color = BolognaCrimson,
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.5.sp,
-                modifier = Modifier.weight(0.62f),
+                modifier = Modifier.weight(0.55f),
                 textAlign = TextAlign.End
             )
             Text(
@@ -1307,7 +1279,7 @@ private fun ScoreBreakdownTable(b: DealScoreBreakdown, lang: GameLanguage) {
                 fontFamily = DisplaySerif,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.5.sp,
-                modifier = Modifier.weight(0.62f),
+                modifier = Modifier.weight(0.55f),
                 textAlign = TextAlign.End
             )
         }
@@ -1335,7 +1307,7 @@ private fun ScoreRow(label: String, noi: String, loro: String, bold: Boolean = f
             color = c,
             fontSize = if (bold) 11.5.sp else 10.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.weight(1.4f),
+            modifier = Modifier.weight(1.55f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1345,7 +1317,7 @@ private fun ScoreRow(label: String, noi: String, loro: String, bold: Boolean = f
             fontFamily = LogMono,
             fontSize = if (bold) 11.5.sp else 10.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.weight(0.62f),
+            modifier = Modifier.weight(0.55f),
             textAlign = TextAlign.End
         )
         Text(
@@ -1354,7 +1326,7 @@ private fun ScoreRow(label: String, noi: String, loro: String, bold: Boolean = f
             fontFamily = LogMono,
             fontSize = if (bold) 11.5.sp else 10.5.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.weight(0.62f),
+            modifier = Modifier.weight(0.55f),
             textAlign = TextAlign.End
         )
     }

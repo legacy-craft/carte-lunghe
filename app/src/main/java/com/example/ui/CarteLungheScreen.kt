@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
@@ -46,6 +48,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,16 +58,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.game.CardStyle
 import com.example.game.CarteLungheViewModel
+import com.example.game.GameLanguage
 import com.example.game.GamePhase
 import com.example.game.GameUiState
 import com.example.game.Localization
@@ -90,6 +97,7 @@ import com.example.ui.theme.DisplaySerif
 import com.example.ui.theme.IvoryAged
 import com.example.ui.theme.IvoryStock
 import com.example.ui.theme.LogMono
+import com.example.ui.theme.SepiaInk
 import com.example.ui.theme.StatusOkLight
 import com.example.ui.theme.WalnutDark
 
@@ -130,12 +138,20 @@ fun CarteLungheScreen(
             val isSouthCut = state.phase == GamePhase.CUTTING &&
                 state.cutter == PlayerSeat.SOUTH
 
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                // BAND 1: TOP BAR (Mode/Score | North Plaque | Toolbar)
-                Box(modifier = Modifier.fillMaxWidth()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                // Single shared 1:2 card size for BOTH played cards and hand cards
+                // (slightly reduced from 50x100 dp so they always match on landscape phones)
+                val fixedChromeH = 114.dp // top bar (~54) + Band 3 (~48) + hand lift (12)
+                val availForCards = (maxHeight - fixedChromeH).coerceAtLeast(140.dp)
+                val sharedCardH = (availForCards / 2.44f).coerceIn(64.dp, 90.dp)
+                val sharedCardW = sharedCardH / 2f
+
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // BAND 1: TOP BAR (Mode/Score | North Plaque | Toolbar)
+                    Box(modifier = Modifier.fillMaxWidth()) {
                     ModeAndScorePlaque(
                         state = state,
                         onEmblemTap = viewModel::onTrumpDeckEmblemTapped,
@@ -154,6 +170,7 @@ fun CarteLungheScreen(
                         state = state,
                         onToggleCardStyle = viewModel::toggleCardStyle,
                         onToggleMute = viewModel::toggleMute,
+                        onSelectLang = viewModel::setLanguage,
                         onOpenInfo = { viewModel.setShowInfoModal(true) },
                         onOpenHome = viewModel::openModePicker,
                         onRequestExit = { viewModel.setShowExitConfirm(true) },
@@ -190,55 +207,10 @@ fun CarteLungheScreen(
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
 
-                    // Side status chip (Matto debt OR announced combinations) placed on the bottom-left side
-                    val mattoDebt = state.mattoDebtTeam
-                    if (mattoDebt != null && state.phase == GamePhase.PLAYING) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(start = 2.dp, bottom = 2.dp)
-                                .background(BolognaCrimson.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
-                                .border(0.8.dp, BrassGold, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                .testTag("matto_debt_chip")
-                        ) {
-                            Text(
-                                text = Localization.mattoExchangeNote(mattoDebt, lang),
-                                color = IvoryStock,
-                                fontSize = 9.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    } else if (state.handDeclarations.isNotEmpty() && state.trickNumber <= 2 &&
-                        state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING
-                    ) {
-                        val summary = state.handDeclarations.values.joinToString(" • ") { d ->
-                            val items = d.summary.entries.joinToString(", ") { Localization.combinationName(it, lang) }
-                            "${Localization.seatName(d.seat, lang)}: $items (+${d.summary.totalPoints})"
-                        }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(start = 2.dp, bottom = 2.dp)
-                                .background(WalnutDark.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
-                                .border(0.8.dp, BrassDark.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = summary,
-                                color = BrassGold,
-                                fontSize = 8.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 88.dp),
+                            .padding(horizontal = 112.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         when (state.phase) {
@@ -251,207 +223,339 @@ fun CarteLungheScreen(
                             )
                             else -> CenterTrickArena(
                                 state = state,
-                                cardW = 50.dp,
-                                cardH = 100.dp,
+                                cardW = sharedCardW,
+                                cardH = sharedCardH,
                                 onInspectCard = viewModel::inspectCard
                             )
                         }
                     }
                 }
 
-                // BAND 3: Dedicated non-overlapping South Action Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SeatPlaque(
-                        shortLabel = "S",
-                        isDealer = state.dealer == PlayerSeat.SOUTH,
-                        isActive = isSouthTurn || isSouthDiscard || isSouthCut || isSouthDeclare,
-                        primaryStat = "${state.noiTricksWon}/${state.loroTricksWon}",
-                        secondaryStat = Localization.pointsPlaque(state.noiMatchPoints + state.liveNoiPilePts, lang),
-                        subLabel = Localization.tricksLabelShort(lang)
-                    )
-
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                // BAND 3: Strictly single-row South Action Bar
+                // During play/trick resolution, South plaque sits centered right below the played cards
+                // (forming a clean N/W/E/S compass) and status/declaration chips live on the empty left edge.
+                val isCenteredSouthPhase = state.phase == GamePhase.PLAYING || state.phase == GamePhase.TRICK_RESOLVING
+                if (isCenteredSouthPhase) {
+                    val resolvingBanner = state.trickResolvingBanner
+                    val mattoDebt = state.mattoDebtTeam
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
-                        when {
-                            isSouthCut && !state.cutAnimating -> {
-                                Slider(
-                                    value = state.cutPosition.toFloat(),
-                                    onValueChange = { viewModel.updateCutPosition(it.toInt()) },
-                                    valueRange = 10f..52f,
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = BrassGold,
-                                        activeTrackColor = BrassGold,
-                                        inactiveTrackColor = IvoryAged.copy(alpha = 0.35f)
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(horizontal = 4.dp)
-                                        .testTag("deck_cut_slider")
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Button(
-                                    onClick = viewModel::confirmCut,
-                                    colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
-                                    modifier = Modifier.testTag("confirm_cut_button")
-                                ) {
-                                    Icon(OsteriaIcons.Cut, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(Localization.cutDeckBtn(lang), fontSize = 11.sp, maxLines = 1)
-                                }
-                            }
-                            isSouthCut -> {
+                        if (mattoDebt != null && state.phase == GamePhase.PLAYING) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .widthIn(max = 210.dp)
+                                    .background(BolognaCrimson.copy(alpha = 0.90f), RoundedCornerShape(6.dp))
+                                    .border(0.8.dp, BrassGold, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    .testTag("matto_debt_chip")
+                            ) {
                                 Text(
-                                    text = Localization.cutDeckPrompt(state.cutter, true, lang),
+                                    text = Localization.mattoExchangeNote(mattoDebt, lang),
+                                    color = IvoryStock,
+                                    fontSize = 9.5.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else if (state.handDeclarations.isNotEmpty() && state.trickNumber <= 2) {
+                            val summary = state.handDeclarations.values.joinToString(" • ") { d ->
+                                val items = d.summary.entries.joinToString(", ") { Localization.combinationName(it, lang) }
+                                "${Localization.seatName(d.seat, lang)}: $items (+${d.summary.totalPoints})"
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .widthIn(max = 210.dp)
+                                    .background(WalnutDark.copy(alpha = 0.90f), RoundedCornerShape(6.dp))
+                                    .border(0.8.dp, BrassDark.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = summary,
                                     color = BrassGold,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
+                                    fontSize = 8.5.sp,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            state.phase == GamePhase.DEALING -> {
-                                Text(
-                                    text = Localization.dealingPrompt(state.dealingCount, lang),
-                                    color = IvoryAged,
-                                    fontSize = 11.sp,
-                                    fontStyle = FontStyle.Italic,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                OutlinedButton(
-                                    onClick = viewModel::skipDealingAnimation,
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("skip_dealing_button")
-                                ) {
+                        }
+
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            SeatPlaque(
+                                shortLabel = "S",
+                                isDealer = state.dealer == PlayerSeat.SOUTH,
+                                isActive = isSouthTurn,
+                                primaryStat = "${state.noiTricksWon}/${state.loroTricksWon}",
+                                secondaryStat = Localization.pointsPlaque(state.noiMatchPoints + state.liveNoiPilePts, lang),
+                                subLabel = Localization.tricksLabelShort(lang)
+                            )
+                            when {
+                                resolvingBanner != null -> {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = WalnutDark.copy(alpha = 0.96f),
+                                        modifier = Modifier
+                                            .border(1.2.dp, BrassGold, RoundedCornerShape(10.dp))
+                                            .testTag("trick_winner_banner")
+                                    ) {
+                                        Text(
+                                            text = "${Localization.seatName(resolvingBanner.winner, lang)} • ${Localization.trickReasonText(resolvingBanner.reasonCode, lang)}",
+                                            color = BrassGold,
+                                            fontFamily = DisplaySerif,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                isSouthTurn -> Unit
+                                state.aiThinking -> {
                                     Text(
-                                        text = Localization.skipLabel(lang),
-                                        color = IvoryStock,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        text = "${Localization.seatName(state.currentTurn, lang)}...",
+                                        color = BrassGold,
+                                        fontSize = 11.sp,
+                                        fontStyle = FontStyle.Italic,
+                                        maxLines = 1
+                                    )
+                                }
+                                else -> {
+                                    Text(
+                                        text = "${Localization.seatName(state.currentTurn, lang)}...",
+                                        color = IvoryAged.copy(alpha = 0.72f),
+                                        fontSize = 11.sp,
+                                        fontStyle = FontStyle.Italic,
                                         maxLines = 1
                                     )
                                 }
                             }
-                            isSouthDiscard -> {
-                                Text(
-                                    text = Localization.discardPrompt(2 - state.selectedDiscards.size, lang),
-                                    color = BrassGold,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                AutoMoveChip(
-                                    label = Localization.autoMoveBtn(lang),
-                                    enabled = !state.aiThinking,
-                                    onClick = viewModel::triggerSouthAutoMove
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Button(
-                                    onClick = viewModel::confirmSouthDiscard,
-                                    enabled = state.selectedDiscards.size == 2,
-                                    colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
-                                    modifier = Modifier.testTag("confirm_discard_button")
-                                ) {
-                                    Text(Localization.confirmDiscardBtn(lang), fontSize = 10.5.sp, maxLines = 1)
-                                }
-                            }
-                            isSouthDeclare -> {
-                                val pendingPts = state.pendingSouthDeclaration?.totalPoints ?: 0
-                                Text(
-                                    text = Localization.declarePrompt(pendingPts, lang),
-                                    color = BrassGold,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                OutlinedButton(
-                                    onClick = { viewModel.confirmSouthDeclaration(declare = false) },
-                                    modifier = Modifier.testTag("keep_secret_button")
-                                ) {
-                                    Text(Localization.keepSecretBtn(lang), color = IvoryStock, fontSize = 10.5.sp, maxLines = 1)
-                                }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Button(
-                                    onClick = { viewModel.confirmSouthDeclaration(declare = true) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
-                                    modifier = Modifier.testTag("declare_combos_button")
-                                ) {
-                                    Text(Localization.declareCombosBtn(lang), fontSize = 10.5.sp, maxLines = 1)
-                                }
-                            }
-                            isSouthTurn -> {
-                                Text(
-                                    text = Localization.tapLitCardHint(lang),
-                                    color = BrassGold.copy(alpha = 0.92f),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                AutoMoveChip(
-                                    label = Localization.autoMoveBtn(lang),
-                                    enabled = !state.aiThinking,
-                                    onClick = viewModel::triggerSouthAutoMove
-                                )
-                            }
-                            state.aiThinking -> {
-                                Text(
-                                    text = "${Localization.seatName(state.currentTurn, lang)}...",
-                                    color = BrassGold,
-                                    fontSize = 11.sp,
-                                    fontStyle = FontStyle.Italic,
-                                    maxLines = 1
-                                )
-                            }
-                            else -> {
-                                Text(
-                                    text = "${Localization.seatName(state.currentTurn, lang)}...",
-                                    color = IvoryAged.copy(alpha = 0.72f),
-                                    fontSize = 11.sp,
-                                    fontStyle = FontStyle.Italic,
-                                    maxLines = 1
-                                )
-                            }
                         }
                     }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SeatPlaque(
+                            shortLabel = "S",
+                            isDealer = state.dealer == PlayerSeat.SOUTH,
+                            isActive = isSouthDiscard || isSouthCut || isSouthDeclare,
+                            primaryStat = "${state.noiTricksWon}/${state.loroTricksWon}",
+                            secondaryStat = Localization.pointsPlaque(state.noiMatchPoints + state.liveNoiPilePts, lang),
+                            subLabel = Localization.tricksLabelShort(lang)
+                        )
 
-                    if (state.lastTrickOutcome != null && state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING) {
-                        OutlinedButton(
-                            onClick = { viewModel.setShowLastTrickModal(true) },
-                            modifier = Modifier.testTag("last_trick_button")
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(OsteriaIcons.History, contentDescription = null, tint = BrassGold, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(Localization.lastTrickLabel(lang), fontSize = 10.sp, color = IvoryStock, maxLines = 1)
+                            when {
+                                isSouthCut && !state.cutAnimating -> {
+                                    Slider(
+                                        value = state.cutPosition.toFloat(),
+                                        onValueChange = { viewModel.updateCutPosition(it.toInt()) },
+                                        valueRange = 10f..52f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = BrassGold,
+                                            activeTrackColor = BrassGold,
+                                            inactiveTrackColor = IvoryAged.copy(alpha = 0.35f)
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(horizontal = 4.dp)
+                                            .testTag("deck_cut_slider")
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Button(
+                                        onClick = viewModel::confirmCut,
+                                        colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("confirm_cut_button")
+                                    ) {
+                                        Icon(OsteriaIcons.Cut, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(Localization.cutDeckBtn(lang), fontSize = 11.sp, maxLines = 1)
+                                    }
+                                }
+                                isSouthCut -> {
+                                    Text(
+                                        text = Localization.cutDeckPrompt(state.cutter, true, lang),
+                                        color = BrassGold,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                state.phase == GamePhase.DEALING -> {
+                                    Text(
+                                        text = Localization.dealingPrompt(state.dealingCount, lang),
+                                        color = IvoryAged,
+                                        fontSize = 11.sp,
+                                        fontStyle = FontStyle.Italic,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    OutlinedButton(
+                                        onClick = viewModel::skipDealingAnimation,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("skip_dealing_button")
+                                    ) {
+                                        Text(
+                                            text = Localization.skipLabel(lang),
+                                            color = IvoryStock,
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                isSouthDiscard -> {
+                                    Text(
+                                        text = Localization.discardPrompt(2 - state.selectedDiscards.size, lang),
+                                        color = BrassGold,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Button(
+                                        onClick = viewModel::confirmSouthDiscard,
+                                        enabled = state.selectedDiscards.size == 2,
+                                        colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("confirm_discard_button")
+                                    ) {
+                                        Text(Localization.confirmDiscardBtn(lang), fontSize = 10.5.sp, maxLines = 1)
+                                    }
+                                }
+                                isSouthDeclare -> {
+                                    val pendingPts = state.pendingSouthDeclaration?.totalPoints ?: 0
+                                    Text(
+                                        text = Localization.declarePrompt(pendingPts, lang),
+                                        color = BrassGold,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    OutlinedButton(
+                                        onClick = { viewModel.confirmSouthDeclaration(declare = false) },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("keep_secret_button")
+                                    ) {
+                                        Text(Localization.keepSecretBtn(lang), color = IvoryStock, fontSize = 10.5.sp, maxLines = 1)
+                                    }
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Button(
+                                        onClick = { viewModel.confirmSouthDeclaration(declare = true) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = BolognaCrimson, contentColor = IvoryStock),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("declare_combos_button")
+                                    ) {
+                                        Text(Localization.declareCombosBtn(lang), fontSize = 10.5.sp, maxLines = 1)
+                                    }
+                                }
+                                else -> {
+                                    Text(
+                                        text = "${Localization.seatName(state.currentTurn, lang)}...",
+                                        color = IvoryAged.copy(alpha = 0.72f),
+                                        fontSize = 11.sp,
+                                        fontStyle = FontStyle.Italic,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
+
                     }
                 }
 
-                // BAND 5: Single-row 2:1 Hand
-                SouthHandSingleRow(
-                    state = state,
-                    onCardTap = viewModel::onSouthCardTap,
-                    onCardLongPress = viewModel::inspectCard
-                )
+                    // BAND 4: Single-row 2:1 Hand (exact same card dimensions as played cards)
+                    // with Last Trick & Auto move stacked cleanly in the open right margin
+                    val showLastTrickBtn = state.lastTrickOutcome != null &&
+                        state.phase != GamePhase.CUTTING && state.phase != GamePhase.DEALING
+                    val showAutoMoveBtn = isSouthTurn || isSouthDiscard
+                    val handBandH = maxOf(sharedCardH + 12.dp, 100.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(handBandH)
+                    ) {
+                        SouthHandSingleRow(
+                            state = state,
+                            cardW = sharedCardW,
+                            cardH = sharedCardH,
+                            reservedSide = if (showLastTrickBtn || showAutoMoveBtn) 112.dp else 0.dp,
+                            onCardTap = viewModel::onSouthCardTap,
+                            onCardLongPress = viewModel::inspectCard
+                        )
+                        if (showLastTrickBtn || showAutoMoveBtn) {
+                            Column(
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (showLastTrickBtn) {
+                                    OutlinedButton(
+                                        onClick = { viewModel.setShowLastTrickModal(true) },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier
+                                            .widthIn(max = 108.dp)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("last_trick_button")
+                                    ) {
+                                        Icon(OsteriaIcons.History, contentDescription = null, tint = BrassGold, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = Localization.lastTrickLabel(lang),
+                                            fontSize = 9.5.sp,
+                                            lineHeight = 11.sp,
+                                            color = IvoryStock,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+                                if (showAutoMoveBtn) {
+                                    AutoMoveChip(
+                                        label = Localization.autoMoveBtn(lang),
+                                        enabled = !state.aiThinking,
+                                        onClick = viewModel::triggerSouthAutoMove
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Overlays & Modals
@@ -461,7 +565,6 @@ fun CarteLungheScreen(
                     onSelectMode = { mode -> viewModel.startNewMatch(mode = mode, showPicker = false) },
                     onSelectDifficulty = viewModel::setDifficulty,
                     onSelectSpeed = viewModel::setGameSpeed,
-                    onSelectLang = viewModel::setLanguage,
                     onOpenInfo = { viewModel.setShowInfoModal(true) },
                     onRequestExitApp = { viewModel.setShowExitConfirm(true) },
                     onDismissToCurrent = viewModel::closeModePicker
@@ -533,12 +636,16 @@ private fun Localization.tricksLabelShort(lang: com.example.game.GameLanguage): 
 private fun AutoMoveChip(
     label: String,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.testTag("auto_move_button")
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag("auto_move_button")
     ) {
         Icon(
             imageVector = OsteriaIcons.AutoWand,
@@ -547,7 +654,12 @@ private fun AutoMoveChip(
             modifier = Modifier.size(14.dp)
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(label, color = if (enabled) BrassGold else IvoryAged.copy(alpha = 0.4f), fontSize = 10.5.sp)
+        Text(
+            text = label,
+            color = if (enabled) BrassGold else IvoryAged.copy(alpha = 0.4f),
+            fontSize = 10.5.sp,
+            maxLines = 1
+        )
     }
 }
 
@@ -736,6 +848,7 @@ private fun OsteriaActionPill(
     state: GameUiState,
     onToggleCardStyle: () -> Unit,
     onToggleMute: () -> Unit,
+    onSelectLang: (GameLanguage) -> Unit,
     onOpenInfo: () -> Unit,
     onOpenHome: () -> Unit,
     onRequestExit: () -> Unit,
@@ -827,6 +940,51 @@ private fun OsteriaActionPill(
                     },
                     modifier = Modifier.testTag("audio_mute_toggle")
                 )
+                HorizontalDivider(color = BrassDark.copy(alpha = 0.4f))
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = Localization.toolbarLanguageShort(lang),
+                        color = IvoryAged.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GameLanguage.entries.forEach { l ->
+                            val active = l == lang
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (active) BrassGold else Color.Transparent)
+                                    .border(
+                                        width = 0.8.dp,
+                                        color = if (active) BrassGold else BrassDark.copy(alpha = 0.6f),
+                                        shape = RoundedCornerShape(6.dp)
+                                    )
+                                    .clickable {
+                                        onSelectLang(l)
+                                        menuExpanded = false
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    .testTag("menu_lang_${l.code.lowercase()}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = l.label,
+                                    color = if (active) SepiaInk else IvoryStock,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
                 HorizontalDivider(color = BrassDark.copy(alpha = 0.4f))
                 DropdownMenuItem(
                     text = {
@@ -969,91 +1127,81 @@ private fun CenterTrickArena(
     cardH: Dp,
     onInspectCard: (TarocchinoCard) -> Unit
 ) {
-    val lang = state.language
     val playBySeat = state.currentTrick.associateBy { it.seat }
     val banner = state.trickResolvingBanner
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        if (banner != null) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = WalnutDark.copy(alpha = 0.90f),
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        // Strictly preserve 1:2 portrait card proportions on every screen height (never square!)
+        val maxCardHByHeight = maxHeight / 1.44f
+        val maxCardHByWidth = (maxWidth / 2.8f) * 2f
+        val effH = minOf(cardH, maxCardHByHeight, maxCardHByWidth).coerceAtLeast(52.dp)
+        val effW = effH / 2f
+        val vertOffset = effH * 0.22f
+        val horizOffset = effW * 0.84f
+        val useCompact = effH < 92.dp
+
+        playBySeat[PlayerSeat.NORTH]?.let { play ->
+            val isWinner = banner?.winner == PlayerSeat.NORTH
+            CartaLungaView(
+                card = play.card,
+                width = effW,
+                height = effH,
+                highlighted = isWinner,
+                compact = useCompact,
+                cardStyle = state.cardStyle,
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .border(1.2.dp, BrassGold, RoundedCornerShape(16.dp))
-            ) {
-                Text(
-                    text = "${Localization.seatName(banner.winner, lang)} • ${Localization.trickReasonText(banner.reasonCode, lang)}",
-                    color = BrassGold,
-                    fontFamily = DisplaySerif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
-                )
-            }
+                    .zIndex(if (isWinner) 2f else 0f)
+                    .offset(y = -vertOffset)
+                    .clickable { onInspectCard(play.card) }
+            )
         }
-
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            val effW = 50.dp
-            val effH = 100.dp
-            val vertOffset = 24.dp
-            val horizOffset = 42.dp
-
-            playBySeat[PlayerSeat.NORTH]?.let { play ->
-                CartaLungaView(
-                    card = play.card,
-                    width = effW,
-                    height = effH,
-                    highlighted = banner?.winner == PlayerSeat.NORTH,
-                    compact = false,
-                    cardStyle = state.cardStyle,
-                    modifier = Modifier
-                        .offset(y = -vertOffset)
-                        .clickable { onInspectCard(play.card) }
-                )
-            }
-            playBySeat[PlayerSeat.WEST]?.let { play ->
-                CartaLungaView(
-                    card = play.card,
-                    width = effW,
-                    height = effH,
-                    highlighted = banner?.winner == PlayerSeat.WEST,
-                    compact = false,
-                    cardStyle = state.cardStyle,
-                    modifier = Modifier
-                        .offset(x = -horizOffset)
-                        .clickable { onInspectCard(play.card) }
-                )
-            }
-            playBySeat[PlayerSeat.EAST]?.let { play ->
-                CartaLungaView(
-                    card = play.card,
-                    width = effW,
-                    height = effH,
-                    highlighted = banner?.winner == PlayerSeat.EAST,
-                    compact = false,
-                    cardStyle = state.cardStyle,
-                    modifier = Modifier
-                        .offset(x = horizOffset)
-                        .clickable { onInspectCard(play.card) }
-                )
-            }
-            playBySeat[PlayerSeat.SOUTH]?.let { play ->
-                CartaLungaView(
-                    card = play.card,
-                    width = effW,
-                    height = effH,
-                    highlighted = banner?.winner == PlayerSeat.SOUTH,
-                    compact = false,
-                    cardStyle = state.cardStyle,
-                    modifier = Modifier
-                        .offset(y = vertOffset)
-                        .clickable { onInspectCard(play.card) }
-                )
-            }
+        playBySeat[PlayerSeat.WEST]?.let { play ->
+            val isWinner = banner?.winner == PlayerSeat.WEST
+            CartaLungaView(
+                card = play.card,
+                width = effW,
+                height = effH,
+                highlighted = isWinner,
+                compact = useCompact,
+                cardStyle = state.cardStyle,
+                modifier = Modifier
+                    .zIndex(if (isWinner) 2f else 0f)
+                    .offset(x = -horizOffset)
+                    .clickable { onInspectCard(play.card) }
+            )
+        }
+        playBySeat[PlayerSeat.EAST]?.let { play ->
+            val isWinner = banner?.winner == PlayerSeat.EAST
+            CartaLungaView(
+                card = play.card,
+                width = effW,
+                height = effH,
+                highlighted = isWinner,
+                compact = useCompact,
+                cardStyle = state.cardStyle,
+                modifier = Modifier
+                    .zIndex(if (isWinner) 2f else 0f)
+                    .offset(x = horizOffset)
+                    .clickable { onInspectCard(play.card) }
+            )
+        }
+        playBySeat[PlayerSeat.SOUTH]?.let { play ->
+            val isWinner = banner?.winner == PlayerSeat.SOUTH
+            CartaLungaView(
+                card = play.card,
+                width = effW,
+                height = effH,
+                highlighted = isWinner,
+                compact = useCompact,
+                cardStyle = state.cardStyle,
+                modifier = Modifier
+                    .zIndex(if (isWinner) 2f else 0f)
+                    .offset(y = vertOffset)
+                    .clickable { onInspectCard(play.card) }
+            )
         }
     }
 }
@@ -1069,6 +1217,9 @@ private fun CenterTrickArena(
 @Composable
 private fun SouthHandSingleRow(
     state: GameUiState,
+    cardW: Dp,
+    cardH: Dp,
+    reservedSide: Dp = 0.dp,
     onCardTap: (TarocchinoCard) -> Unit,
     onCardLongPress: (TarocchinoCard) -> Unit
 ) {
@@ -1082,9 +1233,7 @@ private fun SouthHandSingleRow(
     val isSouthDeclare = state.phase == GamePhase.DECLARING &&
         state.pendingSouthDeclaration != null
 
-    val cardW = 50.dp
-    val cardH = 100.dp
-    val containerH = cardH + 16.dp
+    val containerH = cardH + 12.dp
 
     if (hand.isEmpty()) {
         Spacer(modifier = Modifier.fillMaxWidth().height(containerH))
@@ -1102,15 +1251,16 @@ private fun SouthHandSingleRow(
             a.suit != b.suit || a.isMatto != b.isMatto
         }
         val groupGap = if (gapChanges > 0) 10.dp else 0.dp
-        val maxSpan = (maxWidth - 12.dp).coerceAtLeast(cardW)
+        val maxSpan = (maxWidth - 12.dp - reservedSide * 2).coerceAtLeast(cardW)
         val totalCards = hand.size
         // Keep cards consistently overlapped around ~45–50% even when few cards remain
         val maxHalfOverlapStep = cardW * 0.56f
+        val minStep = cardW * 0.44f
         val stepX = if (totalCards <= 1) {
             0.dp
         } else {
             val ideal = (maxSpan - cardW - groupGap * gapChanges) / (totalCards - 1)
-            ideal.coerceIn(22.dp, maxHalfOverlapStep)
+            ideal.coerceIn(minStep, maxHalfOverlapStep)
         }
         val effectiveGap = if (totalCards <= 1) {
             0.dp

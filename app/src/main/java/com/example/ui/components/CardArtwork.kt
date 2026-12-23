@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -125,7 +124,7 @@ fun CartaLungaView(
     val shape = RoundedCornerShape(6.dp)
     val isTrionfo = card.suit == Suit.TRIONFI
     val (bannerBg, bannerFg) = if (isTrionfo) trionfoBannerPalette(card)
-    else IvoryAged.copy(alpha = 0.92f) to SepiaInk
+    else IvoryAged to SepiaInk
 
     Box(
         modifier = modifier
@@ -139,7 +138,6 @@ fun CartaLungaView(
                 )
             )
             .border(borderWidth, frameColor, shape)
-            .alpha(if (dimmed) 0.56f else 1f)
             .padding(2.dp)
     ) {
         // Double-ruled inner border
@@ -268,6 +266,14 @@ fun CartaLungaView(
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         textAlign = TextAlign.Center
+                    )
+                }
+                if (dimmed) {
+                    // Subtle solid-card dimming scrim so wood grain never bleeds through
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xFF2B1C12).copy(alpha = 0.24f))
                     )
                 }
             }
