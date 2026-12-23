@@ -1071,8 +1071,8 @@ fun ScoreSummaryModal(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.74f)
-                .widthIn(max = 500.dp)
+                .fillMaxWidth(0.84f)
+                .widthIn(max = 560.dp)
                 .shadow(16.dp, RoundedCornerShape(12.dp))
                 .border(1.8.dp, BrassGold, RoundedCornerShape(12.dp)),
             shape = RoundedCornerShape(12.dp),
@@ -1101,7 +1101,7 @@ fun ScoreSummaryModal(
                 ) {
                     // LEFT COLUMN: Official Deal Breakdown
                     Column(
-                        modifier = Modifier.weight(1.3f),
+                        modifier = Modifier.weight(1.22f),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         ScoreBreakdownTable(breakdown, lang)
@@ -1119,7 +1119,7 @@ fun ScoreSummaryModal(
 
                     // RIGHT COLUMN: Match Totals, Progress Bar, Actions
                     Column(
-                        modifier = Modifier.weight(0.92f),
+                        modifier = Modifier.weight(1.0f),
                         verticalArrangement = Arrangement.spacedBy(7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -1218,6 +1218,7 @@ fun ScoreSummaryModal(
                         ) {
                             OutlinedButton(
                                 onClick = onOpenModes,
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                 modifier = Modifier.testTag("summary_modes_button")
                             ) {
                                 Icon(Icons.Default.Home, contentDescription = Localization.homeLabel(lang), tint = SepiaInk, modifier = Modifier.size(16.dp))
@@ -1226,6 +1227,7 @@ fun ScoreSummaryModal(
                                 Button(
                                     onClick = onNewMatch,
                                     colors = ButtonDefaults.buttonColors(containerColor = WalnutMid, contentColor = IvoryStock),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.weight(1f).testTag("new_match_button")
                                 ) {
                                     Text(
@@ -1239,9 +1241,15 @@ fun ScoreSummaryModal(
                                 Button(
                                     onClick = onNextDeal,
                                     colors = ButtonDefaults.buttonColors(containerColor = WalnutMid, contentColor = IvoryStock),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.weight(1f).testTag("next_deal_button")
                                 ) {
-                                    Text(Localization.nextDealBtn(lang), fontSize = 12.sp, maxLines = 1)
+                                    Text(
+                                        Localization.nextDealBtn(lang),
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }

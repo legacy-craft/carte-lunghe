@@ -91,10 +91,12 @@ data class GameUiState(
         get() = TarocchinoRules.getLedSuit(currentTrick)
 
     val liveNoiPilePts: Int
-        get() = noiPile.sumOf { it.halfPointWeight } / 2
+        get() = if (phase == GamePhase.DEAL_END || phase == GamePhase.MATCH_END) 0
+        else noiPile.sumOf { it.halfPointWeight } / 2
 
     val liveLoroPilePts: Int
-        get() = loroPile.sumOf { it.halfPointWeight } / 2
+        get() = if (phase == GamePhase.DEAL_END || phase == GamePhase.MATCH_END) 0
+        else loroPile.sumOf { it.halfPointWeight } / 2
 
     val noiDeclaredBonus: Int
         get() = handDeclarations.values.filter { it.team == Team.NOI }.sumOf { it.summary.totalPoints }

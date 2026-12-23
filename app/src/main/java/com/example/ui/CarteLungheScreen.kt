@@ -269,7 +269,7 @@ fun CarteLungheScreen(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterStart)
-                                    .widthIn(max = 210.dp)
+                                    .widthIn(max = 256.dp)
                                     .background(WalnutDark.copy(alpha = 0.90f), RoundedCornerShape(6.dp))
                                     .border(0.8.dp, BrassDark.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -278,7 +278,8 @@ fun CarteLungheScreen(
                                     text = summary,
                                     color = BrassGold,
                                     fontSize = 8.5.sp,
-                                    maxLines = 2,
+                                    lineHeight = 10.sp,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
