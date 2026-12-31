@@ -86,9 +86,9 @@ object Localization {
                     GameLanguage.IT -> "l'Amore (5)"
                 }
                 TrionfoKind.MORO_1, TrionfoKind.MORO_2, TrionfoKind.MORO_3, TrionfoKind.MORO_4 -> when (lang) {
-                    GameLanguage.EN -> "Moor (equal rank; first wins)"
-                    GameLanguage.FR -> "Maure (rang égal ; premier gagne)"
-                    GameLanguage.IT -> "Moro (pari grado; vince il primo)"
+                    GameLanguage.EN -> "Moor (equal rank; last wins)"
+                    GameLanguage.FR -> "Maure (rang égal ; dernier gagne)"
+                    GameLanguage.IT -> "Moro (pari grado; vince l'ultimo)"
                 }
                 TrionfoKind.BEGATO -> when (lang) {
                     GameLanguage.EN -> "Bégato / Magician (lowest; wildcard)"
@@ -546,6 +546,15 @@ object Localization {
         GameLanguage.IT -> "Cappotto: monte (e Matto) vanno agli avversari"
     }
 
+    fun declarationWinNote(seat: PlayerSeat, lang: GameLanguage): String {
+        val name = seatName(seat, lang)
+        return when (lang) {
+            GameLanguage.EN -> "Won by declaration ($name)"
+            GameLanguage.FR -> "Victoire sur annonce ($name)"
+            GameLanguage.IT -> "Chiusura sull'accuso ($name)"
+        }
+    }
+
     fun yourTurnPrompt(ledSuit: Suit?, lang: GameLanguage): String {
         val suitTxt = ledSuit?.let { suitName(it, lang) }
         return when (lang) {
@@ -568,7 +577,7 @@ object Localization {
             "Official Modes" to "Both Quattro Scartate (exactly 4 deals, one per dealer) and Ottocento (race to 800 points) follow the exact same official Bolognese rules and scoring.",
             "Pair Counting (87 + 6 = 93)" to "The 20 honors (Angelo, Mondo, Bégato, Matto, 4 Kings = 5; Queens = 4; Cavaliers = 3; Jacks = 2) score their value when paired with 1 cartaccia; the remaining 22 cartacce pair for 11 points = 87 card points + 6 for trick 15 = 93. Deal totals round to the nearest 5.",
             "Matto & Scartata" to "Matto never wins a trick and stays with its owner, who must give 1 cartaccia in return if opponents won the trick. The dealer's 2-card monte (no Kings or 4 Tarocchi) goes to the dealer's team only if they win at least 1 trick.",
-            "Cricche & Sequenze" to "Declared in hand before trick 1 or scored in captured tricks: Cricche (Tarocchi 18/36, Kings 17/34, Queens 14/28, Cavaliers 13/26, Jacks 12/24; ×2 with 3+ = Criccone) and Sequenze (Aces, Moors, Grande, Suits: 10 points for 3, +5 each extra; ×2 with 3+). Bégato & Matto act as wildcards."
+            "Cricche & Sequenze" to "Declared in hand before trick 1 or scored in captured tricks: Cricche (Tarocchi 18/36, Kings 17/34, Queens 14/28, Cavaliers 13/26, Jacks 12/24; ×2 with 3+ = Criccone) and Sequenze (Aces, Moors, Grande, Suits: 10 points for 3, +5 each extra; ×2 with 3+). Bégato & Matto substitute and boost every Sequenza."
         )
         GameLanguage.FR -> listOf(
             "Guccini & Bologne" to "Inspiré du jeu bolonais à 62 cartes cher à Francesco Guccini, qui rêvait de voir le Tarocchino joué à New York, Londres et Paris.",
@@ -576,7 +585,7 @@ object Localization {
             "Modes officiels" to "Quatre Scartate (4 donnes exactes, une par donneur) et Ottocento (course à 800 points) suivent les mêmes règles officielles bolognaises.",
             "Comptage par paires (87 + 6 = 93)" to "20 honneurs (Angelo, Mondo, Bégato, Matto, 4 Rois = 5 ; Dames = 4 ; Cavaliers = 3 ; Valets = 2) comptent avec 1 cartaccia ; les 22 autres cartacce donnent 11 points = 87 + 6 (dernière levée) = 93. Total arrondi au multiple de 5.",
             "Mat & Scartata" to "Le Mat reste à son joueur mais oblige à rendre 1 cartaccia si l'adversaire gagne la levée. L'écart du donneur (hors Rois et 4 Tarocchi) revient à son équipe seulement si elle fait au moins 1 levée.",
-            "Cricche & Sequenze" to "En main avant la levée 1 ou dans les levées prises : Cricche (Tarocchi 18/36, Rois 17/34, Dames 14/28, Cavaliers 13/26, Valets 12/24 ; ×2 dès 3 = Criccone) et Sequenze (As, Maures, Grande, Couleurs : 10 points pour 3, +5 par carte ; ×2 dès 3). Bégato et Mat sont jokers."
+            "Cricche & Sequenze" to "En main avant la levée 1 ou dans les levées prises : Cricche (Tarocchi 18/36, Rois 17/34, Dames 14/28, Cavaliers 13/26, Valets 12/24 ; ×2 dès 3 = Criccone) et Sequenze (As, Maures, Grande, Couleurs : 10 points pour 3, +5 par carte ; ×2 dès 3). Bégato et Mat remplacent et renforcent chaque Sequenza."
         )
         GameLanguage.IT -> listOf(
             "Guccini e Bologna" to "Ispirato al gioco bolognese da 62 carte amato da Francesco Guccini, che sognava il Tarocchino giocato a New York, Londra e Parigi.",
@@ -584,7 +593,7 @@ object Localization {
             "Modalità ufficiali" to "Sia Quattro Scartate (esattamente 4 smazzate, una per mazziere) sia Ottocento (sfida agli 800 punti) seguono lo stesso regolamento ufficiale bolognese.",
             "Conteggio a coppie (87 + 6 = 93)" to "I 20 onori (Angelo, Mondo, Bégato, Matto, 4 Re = 5; Regine = 4; Cavalli = 3; Fanti = 2) valgono abbinati a 1 cartaccia; le altre 22 cartacce danno 11 punti = 87 + 6 (ultima presa) = 93. Totale arrotondato al 5.",
             "Matto e Scartata" to "Il Matto resta a chi lo gioca, ma se la presa è degli avversari si deve cedere 1 cartaccia. Il monte del mazziere (niente Re né 4 Tarocchi) va alla sua coppia solo se vince almeno 1 presa.",
-            "Cricche e Sequenze" to "Dichiarate in mano prima della prima presa o conteggiate nelle prese fatte: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 da 3 = Criccone) e Sequenze (Assi, Mori, Grande, Semi: 10 punti da 3, +5 ogni carta; ×2 da 3). Bégato e Matto sono contatori."
+            "Cricche e Sequenze" to "Dichiarate in mano prima della prima presa o conteggiate nelle prese fatte: Cricche (Tarocchi 18/36, Re 17/34, Regine 14/28, Cavalli 13/26, Fanti 12/24; ×2 da 3 = Criccone) e Sequenze (Assi, Mori, Grande, Semi: 10 punti da 3, +5 ogni carta; ×2 da 3). Bégato e Matto sostituiscono e potenziano ogni Sequenza."
         )
     }
 
@@ -594,10 +603,10 @@ object Localization {
             GameLanguage.FR -> "coupé à l'atout"
             GameLanguage.IT -> "tagliato di trionfo"
         }
-        "first_moro_tie" -> when (lang) {
-            GameLanguage.EN -> "first Moro wins tie"
-            GameLanguage.FR -> "premier Maure gagne l'égalité"
-            GameLanguage.IT -> "primo Moro vince la parità"
+        "last_moro_tie" -> when (lang) {
+            GameLanguage.EN -> "last Moro wins tie"
+            GameLanguage.FR -> "dernier Maure gagne l'égalité"
+            GameLanguage.IT -> "ultimo Moro vince la parità"
         }
         "only_non_matto" -> when (lang) {
             GameLanguage.EN -> "Matto kept by owner"
@@ -773,9 +782,9 @@ object Localization {
     }
 
     fun infoTrionfiOrder(lang: GameLanguage): String = when (lang) {
-        GameLanguage.EN -> "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Moors (first wins tie) > Bégato | Matto"
-        GameLanguage.FR -> "Trionfi : Angelo > Mondo > Sole > Luna > 16..5 > 4 Maures (premier gagne) > Bégato | Matto"
-        GameLanguage.IT -> "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Mori (vince il primo) > Bégato | Matto"
+        GameLanguage.EN -> "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Moors (last wins tie) > Bégato | Matto"
+        GameLanguage.FR -> "Trionfi : Angelo > Mondo > Sole > Luna > 16..5 > 4 Maures (dernier gagne) > Bégato | Matto"
+        GameLanguage.IT -> "Trionfi: Angelo > Mondo > Sole > Luna > 16..5 > 4 Mori (vince l'ultimo) > Bégato | Matto"
     }
 
     fun infoScoringFormula(lang: GameLanguage): String = when (lang) {

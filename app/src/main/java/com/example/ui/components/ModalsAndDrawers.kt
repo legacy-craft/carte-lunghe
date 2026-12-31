@@ -1105,7 +1105,18 @@ fun ScoreSummaryModal(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         ScoreBreakdownTable(breakdown, lang)
-                        if (!breakdown.dealerMadeTrick) {
+                        val declWinner = breakdown.wonByDeclarationSeat
+                        if (declWinner != null) {
+                            Text(
+                                text = Localization.declarationWinNote(declWinner, lang),
+                                color = BolognaCrimson,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontStyle = FontStyle.Italic,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else if (!breakdown.dealerMadeTrick) {
                             Text(
                                 text = Localization.dealerMonteCappottoNote(lang),
                                 color = BolognaCrimson,
@@ -1291,15 +1302,19 @@ private fun ScoreBreakdownTable(b: DealScoreBreakdown, lang: GameLanguage) {
                 textAlign = TextAlign.End
             )
         }
-        ScoreRow(Localization.cardPointsLabel(lang), b.noiCardPoints.toString(), b.loroCardPoints.toString())
-        ScoreRow(Localization.lastTrickBonusLabel(lang), "+${b.noiLastTrickBonus}", "+${b.loroLastTrickBonus}")
+        if (b.wonByDeclarationSeat == null) {
+            ScoreRow(Localization.cardPointsLabel(lang), b.noiCardPoints.toString(), b.loroCardPoints.toString())
+            ScoreRow(Localization.lastTrickBonusLabel(lang), "+${b.noiLastTrickBonus}", "+${b.loroLastTrickBonus}")
+        }
         if (b.noiDeclaredBonus > 0 || b.loroDeclaredBonus > 0) {
             ScoreRow(Localization.declaredTitle(lang), "+${b.noiDeclaredBonus}", "+${b.loroDeclaredBonus}")
         }
-        if (b.noiCapturedCombos > 0 || b.loroCapturedCombos > 0) {
-            ScoreRow(Localization.capturedCombosLabel(lang), "+${b.noiCapturedCombos}", "+${b.loroCapturedCombos}")
+        if (b.wonByDeclarationSeat == null) {
+            if (b.noiCapturedCombos > 0 || b.loroCapturedCombos > 0) {
+                ScoreRow(Localization.capturedCombosLabel(lang), "+${b.noiCapturedCombos}", "+${b.loroCapturedCombos}")
+            }
+            ScoreRow(Localization.cardsCountLabel(lang), b.noiCardCount.toString(), b.loroCardCount.toString(), muted = true)
         }
-        ScoreRow(Localization.cardsCountLabel(lang), b.noiCardCount.toString(), b.loroCardCount.toString(), muted = true)
         HorizontalDivider(color = SepiaMuted.copy(alpha = 0.4f))
         ScoreRow(Localization.rawTotalLabel(lang), b.noiRawTotal.toString(), b.loroRawTotal.toString(), muted = true)
         ScoreRow(Localization.roundedLabel(lang), b.noiRoundedTotal.toString(), b.loroRoundedTotal.toString(), bold = true)

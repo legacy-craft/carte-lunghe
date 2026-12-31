@@ -68,7 +68,7 @@ object TarocchinoRules {
     /**
      * Determines the trick winner among the 4 plays.
      * - Matto NEVER wins a trick.
-     * - Highest Trionfo wins; tie between equal-rank Mori goes to the FIRST Moro played.
+     * - Highest Trionfo wins; tie between equal-rank Mori goes to the LAST Moro played ("Moro mangia Moro", Laghi p. 51).
      * - Otherwise highest card of led suit wins.
      */
     fun determineTrickWinner(trick: List<TrickPlay>, trickNumber: Int): TrickOutcome {
@@ -87,10 +87,10 @@ object TarocchinoRules {
         if (trumpsPlayed.isNotEmpty()) {
             val maxRank = trumpsPlayed.maxOf { it.card.trickRank }
             val topTrumps = trumpsPlayed.filter { it.card.trickRank == maxRank }
-            // Earlier playOrder wins any tie (specifically the Four Mori!)
-            winnerPlay = topTrumps.minBy { it.playOrder }
+            // Later playOrder wins any tie ("Moro mangia Moro", specifically the Four Mori!)
+            winnerPlay = topTrumps.maxBy { it.playOrder }
             reason = when {
-                topTrumps.size > 1 && winnerPlay.card.isMoro -> "first_moro_tie"
+                topTrumps.size > 1 && winnerPlay.card.isMoro -> "last_moro_tie"
                 ledSuit != Suit.TRIONFI -> "trumped"
                 else -> "led_suit"
             }
@@ -124,8 +124,10 @@ object TarocchinoRules {
      * (combining both partners' piles at deal end) for BOTH Quattro Scartate and Ottocento.
      *
      * Rules:
-     * - Wildcards ("contatori"): Bégato and Matto. A card or wildcard may be reused across
-     *   different combinations.
+     * - Wildcards ("contatori"): Bégato and Matto, valid for SEQUENZE only (in the TAROCCHI
+     *   cricca they count naturally as two of the four Tarocchi, never as substitutes for
+     *   Re, Regine, Cavalli, or Fanti). A card or wildcard may be reused across different
+     *   sequential combinations.
      * - Cricche (3+ distinct cricche = Criccone, doubling total cricche score):
      *     TAROCCHI (Angelo, Mondo, Bégato, Matto): 3 = 18, 4 = 36
      *     RE: 3 = 17, 4 = 34
@@ -133,8 +135,14 @@ object TarocchinoRules {
      *     CAVALLO: 3 = 13, 4 = 26
      *     FANTE: 3 = 12, 4 = 24
      * - Sequenze (10 pts for 3 cards, +5 per extra card; 3+ distinct sequences doubles score):
-     *     ASSI, MORI, GRANDE (Angelo + >=1 real of Mondo/Sole/Luna, continuing down 16..5),
-     *     and 4 Suit Sequences (real Re + >=1 real of Regina/Cavallo/Fante, continuing to Asso).
+     *     Both Bégato and Matto ("contatori") dynamically substitute AND boost ("potenziamento")
+     *     EVERY valid sequence, even beyond its maximum natural length (e.g., 4 Assi + 2 = 6;
+     *     5 suit cards + 2 = 7; full 20-card Grande + 2 = 22).
+     *     ASSI & MORI: 3+ natural, or 2+ natural with 1+ contatore.
+     *     GRANDE: Angelo + 2 of {Mondo, Sole, Luna} (or 1 with 1+ contatore), continuing
+     *       down 16..5 (no two consecutive missing numbered trumps) and Mori after 5.
+     *     4 Suit Sequences: Re + 2 of {Regina, Cavallo, Fante} (or 1 with 1+ contatore),
+     *       plus Asso when present, plus all contatori.
      */
     fun computeCombinations(cards: List<TarocchinoCard>): CombinationSummary {
         if (cards.isEmpty()) return CombinationSummary.EMPTY
@@ -145,7 +153,7 @@ object TarocchinoRules {
 
         val entries = mutableListOf<CombinationEntry>()
 
-        // 1. CRICCHE (Tarocchi, Re, Regine, Cavalli, Fanti)
+        // 1. CRICCHE (Tarocchi, Re, Regine, Cavalli, Fanti) — natural cards only
         val tarocchiReal = cards.count { it.isTarocco }
         if (tarocchiReal >= 3) {
             val count = tarocchiReal.coerceAtMost(4)
@@ -167,56 +175,51 @@ object TarocchinoRules {
         )
         for (spec in courtSpecs) {
             val real = cards.count { it.courtRank == spec.rank }
-            if (real >= 2) {
-                val maxTotal = (real + wcCount).coerceAtMost(4)
-                if (maxTotal >= 3) {
-                    val used = (maxTotal - real).coerceAtLeast(0)
-                    entries += CombinationEntry(
-                        category = CombinationCategory.CRICCA,
-                        kind = spec.kind,
-                        count = maxTotal,
-                        wildcardsUsed = wcNames.take(used),
-                        basePoints = if (maxTotal == 4) spec.pts4 else spec.pts3
-                    )
-                }
+            if (real >= 3) {
+                val count = real.coerceAtMost(4)
+                entries += CombinationEntry(
+                    category = CombinationCategory.CRICCA,
+                    kind = spec.kind,
+                    count = count,
+                    wildcardsUsed = emptyList(),
+                    basePoints = if (count == 4) spec.pts4 else spec.pts3
+                )
             }
         }
 
         // 2. SEQUENZE (Assi, Mori, Grande, 4 Suit Sequences)
+        // Official Laghi rule (pp. 27-28, 30, 35, 39, 44): contatori dynamically intervene in
+        // EVERY valid sequence, both substituting missing cards and boosting past 4 (up to 6).
         val acesReal = cards.count { it.courtRank == CourtRank.ASSO }
-        if (acesReal >= 2) {
-            val maxTotal = (acesReal + wcCount).coerceAtMost(4)
-            if (maxTotal >= 3) {
-                val used = (maxTotal - acesReal).coerceAtLeast(0)
-                entries += CombinationEntry(
-                    category = CombinationCategory.SEQUENZA,
-                    kind = "ASSI",
-                    count = maxTotal,
-                    wildcardsUsed = wcNames.take(used),
-                    basePoints = 10 + (maxTotal - 3) * 5
-                )
-            }
+        if (acesReal >= 3 || (wcCount >= 1 && acesReal >= 2)) {
+            val totalLen = acesReal + wcCount
+            entries += CombinationEntry(
+                category = CombinationCategory.SEQUENZA,
+                kind = "ASSI",
+                count = totalLen,
+                wildcardsUsed = wcNames,
+                basePoints = 10 + (totalLen - 3) * 5
+            )
         }
 
         val moriReal = cards.count { it.isMoro }
-        if (moriReal >= 2) {
-            val maxTotal = (moriReal + wcCount).coerceAtMost(4)
-            if (maxTotal >= 3) {
-                val used = (maxTotal - moriReal).coerceAtLeast(0)
-                entries += CombinationEntry(
-                    category = CombinationCategory.SEQUENZA,
-                    kind = "MORI",
-                    count = maxTotal,
-                    wildcardsUsed = wcNames.take(used),
-                    basePoints = 10 + (maxTotal - 3) * 5
-                )
-            }
+        if (moriReal >= 3 || (wcCount >= 1 && moriReal >= 2)) {
+            val totalLen = moriReal + wcCount
+            entries += CombinationEntry(
+                category = CombinationCategory.SEQUENZA,
+                kind = "MORI",
+                count = totalLen,
+                wildcardsUsed = wcNames,
+                basePoints = 10 + (totalLen - 3) * 5
+            )
         }
 
-        // GRANDE (Trump sequence: real Angelo + >=1 real of {Mondo, Sole, Luna}, down through 16..5)
+        // GRANDE (Trump sequence: real Angelo + 2 of {Mondo, Sole, Luna}, or 1 with contatore,
+        // continuing down 16..5 and Mori after 5, boosted by any remaining contatori).
         computeGrandeSequence(cards, wcNames)?.let { entries += it }
 
-        // 4 Suit Sequences: real Re + >=2 of {Regina, Cavallo, Fante} (>=1 real), optionally extending to Asso
+        // 4 Suit Sequences: real Re + 2 of {Regina, Cavallo, Fante} (or 1 with contatore),
+        // plus Asso if present, plus all contatori (substitution + boosting).
         for (suit in listOf(Suit.DENARI, Suit.COPPE, Suit.SPADE, Suit.BASTONI)) {
             computeSuitSequence(suit, cards, wcNames)?.let { entries += it }
         }
@@ -290,67 +293,58 @@ object TarocchinoRules {
         val hasSole = cards.any { it.trionfoKind == TrionfoKind.SOLE }
         val hasLuna = cards.any { it.trionfoKind == TrionfoKind.LUNA }
         val coreReal = listOf(hasMondo, hasSole, hasLuna).count { it }
-        if (coreReal == 0) return null
-
         val wcCount = wcNames.size
+
+        // Laghi p. 29 & p. 31: without contatore needs Angelo + 2 of {Mondo, Sole, Luna};
+        // with 1 or 2 contatori needs Angelo + 1 of {Mondo, Sole, Luna}.
+        val isValid = coreReal >= 2 || (wcCount >= 1 && coreReal >= 1)
+        if (!isValid) return null
+
         val numberedSet = cards.mapNotNull {
             if (it.suit == Suit.TRIONFI) it.printedNumber else null
         }.toSet()
-
-        // Option A: stop inside unnumbered core (Angelo + up to 2 of {Mondo, Sole, Luna} with at most 1 wildcard).
-        // Modiano rule: a 2nd wildcard may NOT also replace an unnumbered trump (it may only replace a numbered trump).
-        var bestLen = 0
-        var bestWcUsed = 0
-        val coreWcCap = wcCount.coerceAtMost(1)
-        if (coreReal + coreWcCap >= 2) {
-            val unnumberedCount = (coreReal + coreWcCap).coerceAtMost(3)
-            val wcUsed = (unnumberedCount - coreReal).coerceAtLeast(0)
-            bestLen = 1 + unnumberedCount
-            bestWcUsed = wcUsed
-        }
-
-        // Option B: full unnumbered top (Angelo + Mondo + Sole + Luna), continuing down 16..5
-        // and, once Trump 5 is reached, extending into the four Mori ("fino ai calzettini").
-        // Official Modiano rule: at most 1 wildcard may replace a missing unnumbered trump (Mondo/Sole/Luna)
-        // when continuing into numbered trumps (a 2nd wildcard may only replace a numbered trump).
         val missingCore = 3 - coreReal
         val moriReal = cards.count { it.isMoro }
+
+        // Connected real cards reachable without violating Laghi's scavezzo rules (pp. 32-35):
+        // - If coreReal == 1 (missing 2 unnumbered pieces): stop at core (1 + 1 real).
+        // - If coreReal >= 2 and missingCore <= wcCount: may continue down 16..5 using leftover
+        //   contatori to bridge gaps, EXCEPT two contatori cannot replace two consecutive
+        //   numbered trumps (only 1 core piece + trump 16 may be adjacent, p. 33).
+        // - Once trump 5 is reached, any Mori held attach ("fino ai calzettini", p. 35).
+        // - Per Laghi's boosting rule ("potenziamento", pp. 27-28, 39, 44), final count is
+        //   ALWAYS connectedReal + wcCount (e.g., 20 real + 2 contatori = 22 on Cappotto).
+        var connectedReal = 1 + coreReal
+
         if (missingCore <= 1 && missingCore <= wcCount) {
-            var len = 4
             var remWc = wcCount - missingCore
-            var totalWc = missingCore
+            var prevNumWasWc = false
             var reachedFive = true
             for (n in 16 downTo 5) {
                 if (n in numberedSet) {
-                    len++
-                } else if (remWc > 0) {
+                    connectedReal++
+                    prevNumWasWc = false
+                } else if (remWc > 0 && !prevNumWasWc) {
                     remWc--
-                    totalWc++
-                    len++
+                    prevNumWasWc = true
                 } else {
                     reachedFive = false
                     break
                 }
             }
             if (reachedFive && moriReal >= 1) {
-                val moriCovered = (moriReal + remWc).coerceAtMost(4)
-                val moriWcUsed = (moriCovered - moriReal).coerceAtLeast(0)
-                len += moriCovered
-                totalWc += moriWcUsed
-            }
-            if (len > bestLen) {
-                bestLen = len
-                bestWcUsed = totalWc
+                connectedReal += moriReal
             }
         }
 
-        if (bestLen < 3) return null
+        val totalLen = connectedReal + wcCount
+        if (totalLen < 3) return null
         return CombinationEntry(
             category = CombinationCategory.SEQUENZA,
             kind = "GRANDE",
-            count = bestLen,
-            wildcardsUsed = wcNames.take(bestWcUsed),
-            basePoints = 10 + (bestLen - 3) * 5
+            count = totalLen,
+            wildcardsUsed = wcNames,
+            basePoints = 10 + (totalLen - 3) * 5
         )
     }
 
@@ -369,44 +363,56 @@ object TarocchinoRules {
         val hasAsso = suitCards.any { it.courtRank == CourtRank.ASSO }
 
         val courtReal = listOf(hasRegina, hasCavallo, hasFante).count { it }
-        if (courtReal == 0) return null
-
         val wcCount = wcNames.size
-        var bestLen = 0
-        var bestWcUsed = 0
 
-        if (courtReal + wcCount >= 2) {
-            val coveredCourts = (courtReal + wcCount).coerceAtMost(3)
-            bestWcUsed = (coveredCourts - courtReal).coerceAtLeast(0)
-            bestLen = 1 + coveredCourts
-        }
+        // Laghi pp. 28-31: without contatore needs Re + 2 of {Regina, Cavallo, Fante};
+        // with 1 or 2 contatori needs Re + 1 of {Regina, Cavallo, Fante}.
+        // Once the suit family is formed, the Asso attaches ("propaggine della famiglia")
+        // and EVERY contatore substitutes or boosts (e.g., 5 real + 2 contatori = 7).
+        val isValid = courtReal >= 2 || (wcCount >= 1 && courtReal >= 1)
+        if (!isValid) return null
 
-        // If all 3 courts (Regina, Cavallo, Fante) are covered, extend to Asso
-        val missingCourts = 3 - courtReal
-        if (missingCourts <= wcCount) {
-            val remWc = wcCount - missingCourts
-            var len = 4
-            var used = missingCourts
-            if (hasAsso) {
-                len = 5
-            } else if (remWc > 0) {
-                len = 5
-                used++
-            }
-            if (len > bestLen) {
-                bestLen = len
-                bestWcUsed = used
-            }
-        }
-
-        if (bestLen < 3) return null
+        val realLen = 1 + courtReal + (if (hasAsso) 1 else 0)
+        val totalLen = realLen + wcCount
+        if (totalLen < 3) return null
         return CombinationEntry(
             category = CombinationCategory.SEQUENZA,
             kind = suit.name,
-            count = bestLen,
-            wildcardsUsed = wcNames.take(bestWcUsed),
-            basePoints = 10 + (bestLen - 3) * 5
+            count = totalLen,
+            wildcardsUsed = wcNames,
+            basePoints = 10 + (totalLen - 3) * 5
         )
+    }
+
+    /**
+     * Official Ottocento immediate win on initial declaration ("chiusura sull'accuso", Laghi p. 80).
+     * Checks players in counter-clockwise turn order starting from the dealer's right.
+     * Returns the first seat whose team reaches >= targetScore using its declaration, or null.
+     */
+    fun findDeclarationWinner(
+        dealer: PlayerSeat,
+        noiMatchPoints: Int,
+        loroMatchPoints: Int,
+        targetScore: Int,
+        declarations: Map<PlayerSeat, PlayerHandDeclaration>
+    ): Pair<PlayerSeat, Team>? {
+        var noiRunning = noiMatchPoints
+        var loroRunning = loroMatchPoints
+        var seat = dealer.nextCounterClockwise()
+        repeat(4) {
+            val decl = declarations[seat]
+            if (decl != null && decl.summary.totalPoints > 0) {
+                if (decl.team == Team.NOI) {
+                    noiRunning += decl.summary.totalPoints
+                    if (noiRunning >= targetScore) return seat to Team.NOI
+                } else {
+                    loroRunning += decl.summary.totalPoints
+                    if (loroRunning >= targetScore) return seat to Team.LORO
+                }
+            }
+            seat = seat.nextCounterClockwise()
+        }
+        return null
     }
 
     /**

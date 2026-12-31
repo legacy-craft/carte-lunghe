@@ -33,10 +33,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -152,47 +155,62 @@ fun CartaLungaView(
                 )
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // 1. TRUE CENTER single large emblem (never pushed down by the corner index!)
+                // 1. TRUE CENTER single large emblem with clean margin below corner index and above banner
                 CardEmblemCanvas(
                     card = card,
                     cardStyle = cardStyle,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .fillMaxWidth(0.94f)
-                        .fillMaxHeight(0.76f)
+                        .padding(top = if (compact) 7.dp else 9.dp, bottom = if (compact) 5.dp else 7.dp)
+                        .fillMaxWidth(0.88f)
+                        .fillMaxHeight(0.68f)
                 )
 
                 // 2. Top-left stacked corner index + mini suit icon (ALWAYS visible when half-overlapped!)
+                val cornerLabel = card.shortCornerLabel
+                val isWordCorner = cornerLabel.length >= 4
+                val isTwoDigitCorner = cornerLabel.length in 2..3
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(start = 2.5.dp, top = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                        .padding(start = if (compact) 3.dp else 3.5.dp, top = if (compact) 2.5.dp else 3.dp)
+                        .then(
+                            if (isWordCorner) Modifier
+                            else Modifier.widthIn(min = if (compact) 11.dp else 13.dp)
+                        ),
+                    horizontalAlignment = if (isWordCorner) Alignment.Start else Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 1.dp else 1.5.dp)
                 ) {
-                    val cornerLabel = card.shortCornerLabel
                     if (cornerLabel.isNotEmpty()) {
+                        val cornerFontSize = when {
+                            cornerLabel.length >= 6 -> if (compact) 5.4.sp else 6.2.sp
+                            cornerLabel.length >= 5 -> if (compact) 5.9.sp else 6.8.sp
+                            isWordCorner -> if (compact) 6.3.sp else 7.2.sp
+                            isTwoDigitCorner -> if (compact) 7.8.sp else 9.4.sp
+                            compact -> 10.sp
+                            else -> 11.5.sp
+                        }
                         Text(
                             text = cornerLabel,
                             color = if (isTrionfo) bannerBg else accent,
-                            fontFamily = DisplaySerif,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = when {
-                                cornerLabel.length >= 6 -> 6.0.sp
-                                cornerLabel.length >= 4 -> 6.8.sp
-                                cornerLabel.length >= 2 && compact -> 8.5.sp
-                                compact -> 11.sp
-                                else -> 12.sp
-                            },
-                            lineHeight = when {
-                                cornerLabel.length >= 6 -> 7.sp
-                                cornerLabel.length >= 4 -> 8.sp
-                                else -> 11.sp
-                            }
+                            style = TextStyle(
+                                fontFamily = DisplaySerif,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = cornerFontSize,
+                                lineHeight = cornerFontSize,
+                                letterSpacing = when {
+                                    isWordCorner -> (-0.15).sp
+                                    isTwoDigitCorner -> (-0.35).sp
+                                    else -> 0.sp
+                                },
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     if (!isTrionfo) {
-                        Canvas(modifier = Modifier.size(if (compact) 7.5.dp else 9.dp)) {
+                        Canvas(modifier = Modifier.size(if (compact) 7.dp else 8.5.dp)) {
                             drawMiniSuitEmblem(
                                 suit = card.suit,
                                 cardStyle = cardStyle,
@@ -204,7 +222,8 @@ fun CartaLungaView(
                     } else if (card.isTarocco) {
                         Box(
                             modifier = Modifier
-                                .size(if (compact) 5.dp else 6.dp)
+                                .padding(start = if (isWordCorner) 1.dp else 0.dp)
+                                .size(if (compact) 4.8.dp else 5.8.dp)
                                 .clip(CircleShape)
                                 .background(if (card.isMatto) Color(0xFF8F2424) else BrassBright)
                                 .border(0.6.dp, SepiaInk, CircleShape)

@@ -529,7 +529,86 @@ class CarteLungheViewModel : ViewModel() {
         // they belong to dealer's team ONLY if they win >= 1 trick, otherwise to opponents (cappotto).
         val firstLeader = dealer.nextCounterClockwise()
 
-        // Compute pre-trick-1 hand declarations (official Cricche / Criccone / Sequenze)
+        // Compute pre-trick-1 hand declarations (official Cricche / Criccone / Sequenze).
+        // In Ottocento (Laghi p. 80), declarations are evaluated strictly in counter-clockwise
+        // turn order from the dealer's right, and the first team to reach 800+ wins immediately
+        // without playing the deal ("chiusura sull'accuso").
+        val southSummary = TarocchinoRules.computeCombinations(updatedHands[PlayerSeat.SOUTH].orEmpty())
+        val southComboIds = if (southSummary.totalPoints > 0) {
+            TarocchinoRules.identifyCombinationCardIds(updatedHands[PlayerSeat.SOUTH].orEmpty())
+        } else {
+            emptySet()
+        }
+
+        if (s.gameMode == GameMode.OTTOCENTO) {
+            val target = s.gameMode.targetScore ?: 800
+            val declarations = mutableMapOf<PlayerSeat, PlayerHandDeclaration>()
+            var seat = firstLeader
+            repeat(4) {
+                if (seat == PlayerSeat.SOUTH) {
+                    if (southSummary.totalPoints > 0) {
+                        _uiState.update {
+                            it.copy(
+                                hands = updatedHands,
+                                selectedDiscards = emptyList(),
+                                dealerMonte = discards,
+                                handDeclarations = declarations,
+                                pendingSouthDeclaration = southSummary,
+                                southCombinationCardIds = southComboIds,
+                                currentTurn = firstLeader,
+                                phase = GamePhase.DECLARING
+                            )
+                        }
+                        return
+                    }
+                } else {
+                    val summary = TarocchinoRules.computeCombinations(updatedHands[seat].orEmpty())
+                    val teamSoFar = (if (seat.team == Team.NOI) s.noiMatchPoints else s.loroMatchPoints) +
+                        declarations.values.filter { it.team == seat.team }.sumOf { it.summary.totalPoints }
+                    val forceDeclare = summary.totalPoints > 0 && teamSoFar + summary.totalPoints >= target
+                    if (forceDeclare || TarocchinoAi.shouldDeclareHand(summary, s.botDifficultyFor(seat))) {
+                        declarations[seat] = PlayerHandDeclaration(seat, seat.team, summary)
+                        val declWin = TarocchinoRules.findDeclarationWinner(
+                            dealer = dealer,
+                            noiMatchPoints = s.noiMatchPoints,
+                            loroMatchPoints = s.loroMatchPoints,
+                            targetScore = target,
+                            declarations = declarations
+                        )
+                        if (declWin != null) {
+                            finishDealByDeclaration(
+                                state = s,
+                                dealer = dealer,
+                                updatedHands = updatedHands,
+                                discards = discards,
+                                firstLeader = firstLeader,
+                                declarations = declarations,
+                                winnerSeat = declWin.first,
+                                winnerTeam = declWin.second
+                            )
+                            return
+                        }
+                    }
+                }
+                seat = seat.nextCounterClockwise()
+            }
+
+            _uiState.update {
+                it.copy(
+                    hands = updatedHands,
+                    selectedDiscards = emptyList(),
+                    dealerMonte = discards,
+                    handDeclarations = declarations,
+                    pendingSouthDeclaration = null,
+                    southCombinationCardIds = emptySet(),
+                    currentTurn = firstLeader,
+                    phase = GamePhase.PLAYING
+                )
+            }
+            scheduleTurnPump()
+            return
+        }
+
         val declarations = mutableMapOf<PlayerSeat, PlayerHandDeclaration>()
         for (seat in listOf(PlayerSeat.NORTH, PlayerSeat.EAST, PlayerSeat.WEST)) {
             val summary = TarocchinoRules.computeCombinations(updatedHands[seat].orEmpty())
@@ -537,9 +616,7 @@ class CarteLungheViewModel : ViewModel() {
                 declarations[seat] = PlayerHandDeclaration(seat, seat.team, summary)
             }
         }
-        val southSummary = TarocchinoRules.computeCombinations(updatedHands[PlayerSeat.SOUTH].orEmpty())
         if (southSummary.totalPoints > 0) {
-            val southComboIds = TarocchinoRules.identifyCombinationCardIds(updatedHands[PlayerSeat.SOUTH].orEmpty())
             _uiState.update {
                 it.copy(
                     hands = updatedHands,
@@ -578,6 +655,69 @@ class CarteLungheViewModel : ViewModel() {
         if (declare && pending != null && pending.totalPoints > 0) {
             updated[PlayerSeat.SOUTH] = PlayerHandDeclaration(PlayerSeat.SOUTH, Team.NOI, pending)
         }
+
+        if (s.gameMode == GameMode.OTTOCENTO) {
+            val target = s.gameMode.targetScore ?: 800
+            val firstLeader = s.dealer.nextCounterClockwise()
+
+            // First check if South's own declaration already wins immediately
+            val southWin = TarocchinoRules.findDeclarationWinner(
+                dealer = s.dealer,
+                noiMatchPoints = s.noiMatchPoints,
+                loroMatchPoints = s.loroMatchPoints,
+                targetScore = target,
+                declarations = updated
+            )
+            if (southWin != null) {
+                finishDealByDeclaration(
+                    state = s,
+                    dealer = s.dealer,
+                    updatedHands = s.hands,
+                    discards = s.dealerMonte,
+                    firstLeader = firstLeader,
+                    declarations = updated,
+                    winnerSeat = southWin.first,
+                    winnerTeam = southWin.second,
+                    southComboIds = keptComboIds
+                )
+                return
+            }
+
+            // Evaluate seats strictly after South in counter-clockwise turn order
+            var seat = PlayerSeat.SOUTH.nextCounterClockwise()
+            while (seat != firstLeader) {
+                val summary = TarocchinoRules.computeCombinations(s.hands[seat].orEmpty())
+                val teamSoFar = (if (seat.team == Team.NOI) s.noiMatchPoints else s.loroMatchPoints) +
+                    updated.values.filter { it.team == seat.team }.sumOf { it.summary.totalPoints }
+                val forceDeclare = summary.totalPoints > 0 && teamSoFar + summary.totalPoints >= target
+                if (forceDeclare || TarocchinoAi.shouldDeclareHand(summary, s.botDifficultyFor(seat))) {
+                    updated[seat] = PlayerHandDeclaration(seat, seat.team, summary)
+                    val declWin = TarocchinoRules.findDeclarationWinner(
+                        dealer = s.dealer,
+                        noiMatchPoints = s.noiMatchPoints,
+                        loroMatchPoints = s.loroMatchPoints,
+                        targetScore = target,
+                        declarations = updated
+                    )
+                    if (declWin != null) {
+                        finishDealByDeclaration(
+                            state = s,
+                            dealer = s.dealer,
+                            updatedHands = s.hands,
+                            discards = s.dealerMonte,
+                            firstLeader = firstLeader,
+                            declarations = updated,
+                            winnerSeat = declWin.first,
+                            winnerTeam = declWin.second,
+                            southComboIds = keptComboIds
+                        )
+                        return
+                    }
+                }
+                seat = seat.nextCounterClockwise()
+            }
+        }
+
         _uiState.update {
             it.copy(
                 handDeclarations = updated,
@@ -587,6 +727,57 @@ class CarteLungheViewModel : ViewModel() {
             )
         }
         scheduleTurnPump()
+    }
+
+    private fun finishDealByDeclaration(
+        state: GameUiState,
+        dealer: PlayerSeat,
+        updatedHands: Map<PlayerSeat, List<TarocchinoCard>>,
+        discards: List<TarocchinoCard>,
+        firstLeader: PlayerSeat,
+        declarations: Map<PlayerSeat, PlayerHandDeclaration>,
+        winnerSeat: PlayerSeat,
+        winnerTeam: Team,
+        southComboIds: Set<String> = emptySet()
+    ) {
+        val noiDecl = mergeDeclaredSummaries(declarations.values.filter { it.team == Team.NOI })
+        val loroDecl = mergeDeclaredSummaries(declarations.values.filter { it.team == Team.LORO })
+        val breakdown = DealScoreBreakdown(
+            dealNumber = state.dealNumber,
+            dealer = dealer,
+            dealerMadeTrick = true,
+            noiCardPoints = 0,
+            loroCardPoints = 0,
+            lastTrickWinner = winnerTeam,
+            noiLastTrickBonus = 0,
+            loroLastTrickBonus = 0,
+            noiDeclaredBonus = noiDecl.totalPoints,
+            loroDeclaredBonus = loroDecl.totalPoints,
+            noiDeclaredSummary = noiDecl,
+            loroDeclaredSummary = loroDecl,
+            noiCapturedSummary = CombinationSummary.EMPTY,
+            loroCapturedSummary = CombinationSummary.EMPTY,
+            noiCardCount = 0,
+            loroCardCount = 0,
+            wonByDeclarationSeat = winnerSeat
+        )
+        if (winnerTeam == Team.NOI) audio.playDealWonChord() else audio.playDealLostMotif()
+        _uiState.update {
+            it.copy(
+                hands = updatedHands,
+                selectedDiscards = emptyList(),
+                dealerMonte = discards,
+                handDeclarations = declarations,
+                pendingSouthDeclaration = null,
+                southCombinationCardIds = southComboIds,
+                currentTurn = firstLeader,
+                latestDealBreakdown = breakdown,
+                dealHistory = state.dealHistory + breakdown,
+                noiMatchPoints = state.noiMatchPoints + breakdown.noiRoundedTotal,
+                loroMatchPoints = state.loroMatchPoints + breakdown.loroRoundedTotal,
+                phase = GamePhase.MATCH_END
+            )
+        }
     }
 
     fun onSouthCardTap(card: TarocchinoCard) {

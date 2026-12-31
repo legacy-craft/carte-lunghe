@@ -233,7 +233,7 @@ data class TrickPlay(
 data class TrickOutcome(
     val winner: PlayerSeat,
     val winningCard: TarocchinoCard,
-    val reasonCode: String, // "led_suit", "trumped", "first_moro_tie", "only_non_matto"
+    val reasonCode: String, // "led_suit", "trumped", "last_moro_tie", "only_non_matto"
     val trickNumber: Int,
     val plays: List<TrickPlay>
 )
@@ -291,7 +291,8 @@ data class DealScoreBreakdown(
     val noiCapturedSummary: CombinationSummary,
     val loroCapturedSummary: CombinationSummary,
     val noiCardCount: Int,
-    val loroCardCount: Int
+    val loroCardCount: Int,
+    val wonByDeclarationSeat: PlayerSeat? = null
 ) {
     val noiCapturedCombos: Int get() = noiCapturedSummary.totalPoints
     val loroCapturedCombos: Int get() = loroCapturedSummary.totalPoints
@@ -300,7 +301,9 @@ data class DealScoreBreakdown(
     val noiRoundedTotal: Int get() = TarocchinoRules.roundToNearest5(noiRawTotal)
     val loroRoundedTotal: Int get() = TarocchinoRules.roundToNearest5(loroRawTotal)
     val invariantSum: Int get() = noiCardPoints + loroCardPoints + noiLastTrickBonus + loroLastTrickBonus
-    val invariantValid: Boolean get() = invariantSum == TarocchinoDeck.EXPECTED_DEAL_TOTAL && (noiCardCount + loroCardCount == 62)
+    val invariantValid: Boolean
+        get() = wonByDeclarationSeat != null ||
+            (invariantSum == TarocchinoDeck.EXPECTED_DEAL_TOTAL && (noiCardCount + loroCardCount == 62))
 }
 
 enum class GamePhase {
